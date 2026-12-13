@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
+using AgriConnect.Officer.API.Models;
 
 namespace AgriConnect.Officer.API.Data
 {
@@ -8,5 +10,7 @@ namespace AgriConnect.Officer.API.Data
             : base(options)
         {
         }
+
+        public DbSet<OfficerVerification> OfficerVerifications { get; set; }
     }
 }
