@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="AgriConnect.Admin.API/AgriConnect.Admin.API.csproj" Id="ceebf83f-1bf9-4809-bf33-4e53dbb04036" />
   <Project Path="AgriConnect.Farmer.API/AgriConnect.Farmer.API.csproj" Id="31dc3aca-a2cb-4de2-874c-af1386c75193" />
   <Project Path="AgriConnect.Officer.API/AgriConnect.Officer.API.csproj" Id="42dc39d1-538e-424f-94df-aef0565febd1" />
   <Project Path="AgriConnect.Supplier.API/AgriConnect.Supplier.API.csproj" Id="06ecb6a0-0458-40e5-8deb-9df4759a5e11" />
