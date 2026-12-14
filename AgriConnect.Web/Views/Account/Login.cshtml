@@ -1,77 +1,68 @@
 ﻿@model AgriConnect.Web.ViewModels.LoginViewModel
 
 @{
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "Sign in";
 }
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="card shadow">
-                <div class="card-header text-center">
-                    <h3>Welcome Back</h3>
+<section class="auth-section">
+    <div class="container auth-container">
+        <div class="auth-card auth-card-login">
+            <aside class="auth-aside" aria-label="AgriConnect information">
+                <a class="auth-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" focusable="false">
+                            <path d="M25.8 5.7C16.2 5.5 8.7 8.4 7 15c-1 4 1.1 7.3 4.7 8.2 6.7 1.8 12.9-5.8 14.1-17.5ZM8.1 26.4c3.4-6.2 7.6-10.4 13-13.6" />
+                        </svg>
+                    </span>
+                    <span>AgriConnect</span>
+                </a>
+                <div class="auth-aside-copy">
+                    <span class="eyebrow auth-eyebrow"><span class="eyebrow-dot"></span> Welcome back</span>
+                    <h1>Your community is ready when you are.</h1>
+                    <p>Sign in to continue to your AgriConnect account and the tools available for your role.</p>
+                </div>
+                <span class="auth-aside-footer">Growing together, from field to future</span>
+            </aside>
+
+            <div class="auth-form-panel">
+                <div class="auth-form-heading">
+                    <span class="eyebrow"><span class="eyebrow-dot"></span> Account access</span>
+                    <h2>Sign in</h2>
+                    <p>Enter your account details to continue.</p>
                 </div>
 
-                <div class="card-body">
-                    <form asp-controller="Account"
-                          asp-action="Login"
-                          method="post">
+                <form asp-controller="Account" asp-action="Login" method="post" class="auth-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
 
-                        @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="validation-summary" role="alert" aria-live="polite"></div>
 
-                        <input type="hidden"
-                               name="returnUrl"
-                               value="@ViewData["ReturnUrl"]" />
-
-                        <div asp-validation-summary="All"
-                             class="text-danger mb-3">
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Email" class="form-label">
-                                Email Address
-                            </label>
-                            <input asp-for="Email" class="form-control"
-                                   placeholder="Enter your email" />
-                            <span asp-validation-for="Email"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Password" class="form-label">
-                                Password
-                            </label>
-                            <input asp-for="Password" class="form-control"
-                                   placeholder="Enter your password" />
-                            <span asp-validation-for="Password"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="form-check mb-3">
-                            <input asp-for="RememberMe"
-                                   class="form-check-input" />
-                            <label asp-for="RememberMe"
-                                   class="form-check-label">
-                                Remember Me
-                            </label>
-                        </div>
-
-                        <button type="submit"
-                                class="btn btn-primary w-100">
-                            Login
-                        </button>
-                    </form>
-
-                    <div class="text-center mt-3">
-                        Don't have an account?
-                        <a asp-controller="Account"
-                           asp-action="Register">Register</a>
+                    <div class="auth-field">
+                        <label asp-for="Email" class="form-label">Email address</label>
+                        <input asp-for="Email" class="form-control" type="email" autocomplete="username" placeholder="you@example.com" autofocus />
+                        <span asp-validation-for="Email" class="field-validation-message"></span>
                     </div>
-                </div>
+
+                    <div class="auth-field">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="Enter your password" />
+                        <span asp-validation-for="Password" class="field-validation-message"></span>
+                    </div>
+
+                    <div class="form-check auth-remember">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label">Keep me signed in</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary auth-submit">Sign in to AgriConnect <span aria-hidden="true">&rarr;</span></button>
+                </form>
+
+                <p class="auth-switch">New to AgriConnect? <a asp-controller="Account" asp-action="Register">Create an account</a></p>
+                <p class="auth-security-note"><span aria-hidden="true">&#8226;</span> Your password is handled securely by AgriConnect Identity.</p>
             </div>
         </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

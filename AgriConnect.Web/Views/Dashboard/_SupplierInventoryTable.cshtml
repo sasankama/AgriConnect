@@ -1,0 +1,26 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.SupplierInventory.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">These are system-wide Supplier API records. Supplier IDs are shown as returned; records are not verified as belonging to your signed-in account. Currency is not specified by the API.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Supplier inventory returned by the Supplier API</caption>
+            <thead><tr><th scope="col">Product</th><th scope="col">Supplier ID</th><th scope="col">Available quantity</th><th scope="col">Unit price</th><th scope="col">Last updated</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model.SupplierInventory.Items)
+                {
+                    <tr><td><strong>@item.ProductName</strong></td><td>@item.SupplierId</td><td>@item.AvailableQuantity.ToString("N2")</td><td>@item.UnitPrice.ToString("N2")</td><td>@item.LastUpdated.ToLocalTime().ToString("d")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.SupplierInventory.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><span class="empty-panel-mark" aria-hidden="true">&#9678;</span><strong>No inventory records returned</strong><p>The Supplier API responded successfully with no inventory records.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Supplier inventory is unavailable</strong><p>@Model.SupplierInventory.Message</p></div></div>
+}

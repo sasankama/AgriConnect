@@ -1,0 +1,26 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.CropListings.State is AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">These are system-wide Farmer API records. Farmer IDs are shown as returned; records are not verified as belonging to your signed-in account.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Crop listings returned by the Farmer API</caption>
+            <thead><tr><th scope="col">Crop</th><th scope="col">Farmer ID</th><th scope="col">Quantity (kg)</th><th scope="col">Price per kg</th><th scope="col">Posted</th></tr></thead>
+            <tbody>
+                @foreach (var listing in Model.CropListings.Items)
+                {
+                    <tr><td><strong>@listing.CropName</strong><small class="table-subtext">@listing.Description</small></td><td>@listing.FarmerId</td><td>@listing.QuantityKg.ToString("N2")</td><td>@listing.PricePerKg.ToString("N2")</td><td>@listing.PostedDate.ToLocalTime().ToString("d")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.CropListings.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><span class="empty-panel-mark" aria-hidden="true">&#9678;</span><strong>No crop listings returned</strong><p>The Farmer API responded successfully with no crop listing records.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Crop listings are unavailable</strong><p>@Model.CropListings.Message</p></div></div>
+}

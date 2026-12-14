@@ -1,8 +1,97 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Connecting agriculture";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero-section">
+    <div class="hero-orb hero-orb-one" aria-hidden="true"></div>
+    <div class="hero-orb hero-orb-two" aria-hidden="true"></div>
+    <div class="container hero-content">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="eyebrow hero-eyebrow"><span class="eyebrow-dot"></span> Growing together, from field to future</span>
+                <h1 class="hero-title">Better connections.<br /><span>Stronger harvests.</span></h1>
+                <p class="hero-description">A shared space for the people who grow, supply and support agriculture. Bring essential workflows closer together and help good work move forward.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-lg primary-action" asp-controller="Account" asp-action="Register">
+                        Join the community <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <a class="btn btn-outline-light btn-lg secondary-action" asp-controller="Account" asp-action="Login">Sign in to your account</a>
+                </div>
+                <div class="hero-note"><span class="note-check" aria-hidden="true">&#10003;</span> A place for farmers, suppliers and agricultural teams</div>
+            </div>
+            <div class="col-lg-5">
+                <div class="hero-visual" aria-label="Illustration of connected agricultural fields">
+                    <div class="visual-sun" aria-hidden="true"></div>
+                    <div class="visual-hill hill-back" aria-hidden="true"></div>
+                    <div class="visual-hill hill-front" aria-hidden="true"></div>
+                    <div class="field-lines" aria-hidden="true"></div>
+                    <div class="visual-card visual-card-top">
+                        <span class="visual-card-icon" aria-hidden="true">&#10022;</span>
+                        <span><strong>Built around agriculture</strong><small>Connecting people and processes</small></span>
+                    </div>
+                    <div class="visual-card visual-card-bottom">
+                        <span class="visual-avatar" aria-hidden="true">A</span>
+                        <span><strong>One connected community</strong><small>Different roles. Shared progress.</small></span>
+                    </div>
+                    <span class="visual-label">Growing forward</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="community-section" id="communities">
+    <div class="container">
+        <div class="section-heading">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> One platform, many perspectives</span>
+            <h2>Made for the people<br class="d-sm-none" /> behind agriculture.</h2>
+            <p>AgriConnect brings role-specific workflows into one welcoming digital community.</p>
+        </div>
+
+        <div class="row g-4 community-grid">
+            <div class="col-sm-6 col-xl-3">
+                <article class="community-card">
+                    <span class="community-icon farmer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4c-7 0-12 2.2-13.2 7.1-.7 3 1 5.4 3.7 6.1C15.5 18.5 20 13.9 20 4ZM4 21c2.5-4.5 5.5-7.5 9.5-9.8" /></svg></span>
+                    <h3>For farmers</h3>
+                    <p>Share crop listings and raise supply requests through a dedicated farmer experience.</p>
+                    <span class="card-caption">Grow with confidence <span aria-hidden="true">&rarr;</span></span>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="community-card">
+                    <span class="community-icon supplier-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V8l7-4 7 4v12M9 12h.01M15 12h.01M9 16h.01M15 16h.01M10 20v-2h4v2" /></svg></span>
+                    <h3>For suppliers</h3>
+                    <p>Coordinate inventory, quotations and delivery updates in a supplier-focused workspace.</p>
+                    <span class="card-caption">Keep work moving <span aria-hidden="true">&rarr;</span></span>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="community-card">
+                    <span class="community-icon officer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3ZM8.5 12l2.2 2.2 4.8-4.8" /></svg></span>
+                    <h3>For officers</h3>
+                    <p>Review request and quotation activity with tools designed for agricultural oversight.</p>
+                    <span class="card-caption">Support your community <span aria-hidden="true">&rarr;</span></span>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="community-card">
+                    <span class="community-icon admin-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" /></svg></span>
+                    <h3>For administrators</h3>
+                    <p>Access an administrative space for reviewing decision-change requests.</p>
+                    <span class="card-caption">Keep things in order <span aria-hidden="true">&rarr;</span></span>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="closing-section">
+    <div class="container closing-panel">
+        <div>
+            <span class="eyebrow closing-eyebrow">AgriConnect</span>
+            <h2>Let’s grow a more connected future.</h2>
+            <p>Create an account to join the community, or sign in to continue.</p>
+        </div>
+        <a class="btn btn-light btn-lg closing-action" asp-controller="Account" asp-action="Register">Get started <span aria-hidden="true">&rarr;</span></a>
+    </div>
+</section>

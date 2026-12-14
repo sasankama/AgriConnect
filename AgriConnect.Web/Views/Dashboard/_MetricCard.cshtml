@@ -1,0 +1,17 @@
+@model AgriConnect.Web.ViewModels.DashboardMetricViewModel
+
+<div class="col-sm-6 col-xl-3">
+    <div class="dashboard-metric-card" role="group" aria-label="@Model.Title">
+        <span>@Model.Title</span>
+        @if (Model.State is AgriConnect.Web.Services.ApiReadState.Success or AgriConnect.Web.Services.ApiReadState.Empty)
+        {
+            <strong>@Model.Count?.ToString("N0")</strong>
+            <small>@(Model.State == AgriConnect.Web.Services.ApiReadState.Empty ? "No records returned" : "System-wide API records")</small>
+        }
+        else
+        {
+            <strong class="metric-unavailable-value">Unavailable</strong>
+            <small>@(string.IsNullOrWhiteSpace(Model.Message) ? "Data service is not connected" : Model.Message)</small>
+        }
+    </div>
+</div>

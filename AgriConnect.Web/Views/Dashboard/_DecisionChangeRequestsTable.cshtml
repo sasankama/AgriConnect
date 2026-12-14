@@ -1,0 +1,41 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@{
+    var dataSet = Model.CurrentAction == "PendingDecisionChangeRequests"
+        ? Model.PendingDecisionChangeRequests
+        : Model.DecisionChangeRequests;
+}
+
+@if (dataSet.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">Request details and status are returned by the Admin API. Pending requests are filtered using the returned AdminStatus value.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Decision change requests returned by the Admin API</caption>
+            <thead><tr><th scope="col">Request</th><th scope="col">Verification</th><th scope="col">Officer ID</th><th scope="col">Requested status</th><th scope="col">Admin status</th><th scope="col">Submitted</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var request in dataSet.Items)
+                {
+                    <tr>
+                        <td><strong>#@request.Id</strong></td><td>#@request.OfficerVerificationId</td><td>@request.OfficerId</td><td><span class="status-badge">@request.RequestedStatus</span></td><td><span class="status-badge">@request.AdminStatus</span></td><td>@request.CreatedAt.ToLocalTime().ToString("g")</td>
+                        <td class="table-actions">
+                            <a asp-controller="Dashboard" asp-action="DecisionChangeRequestDetails" asp-route-id="@request.Id">Details</a>
+                            @if (request.AdminStatus == "Pending")
+                            {
+                                <a asp-controller="Dashboard" asp-action="ReviewDecisionChangeRequest" asp-route-id="@request.Id">Review info</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (dataSet.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><span class="empty-panel-mark" aria-hidden="true">&#9678;</span><strong>No requests returned</strong><p>The Admin API returned no records matching this view.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Decision change requests are unavailable</strong><p>@dataSet.Message</p></div></div>
+}

@@ -1,0 +1,26 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.OfficerFarmerRequests.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">Requests are returned through the Officer API from the Farmer API. Farmer IDs are system identifiers and are not linked to Web Identity accounts. The response has no request status field.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Farmer requests available to officers</caption>
+            <thead><tr><th scope="col">Request</th><th scope="col">Farmer ID</th><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Delivery location</th><th scope="col">Preferred date</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var request in Model.OfficerFarmerRequests.Items)
+                {
+                    <tr><td><strong>#@request.Id</strong></td><td>@request.FarmerId</td><td>@request.ItemName</td><td>@request.Quantity.ToString("N2")</td><td>@request.DeliveryLocation</td><td>@request.PreferredDate.ToLocalTime().ToString("d")</td><td>@request.CreatedAt.ToLocalTime().ToString("d")</td><td><span class="status-badge status-notprovided">Not provided</span></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.OfficerFarmerRequests.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><span class="empty-panel-mark" aria-hidden="true">&#9678;</span><strong>No farmer requests returned</strong><p>The Officer API responded successfully with no farmer request records.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Farmer requests are unavailable</strong><p>@Model.OfficerFarmerRequests.Message</p></div></div>
+}
