@@ -12,5 +12,7 @@ namespace AgriConnect.Officer.API.Data
         }
 
         public DbSet<OfficerVerification> OfficerVerifications { get; set; }
+
+        public DbSet<OfficerDecisionHistory> OfficerDecisionHistories { get; set; }
     }
 }
