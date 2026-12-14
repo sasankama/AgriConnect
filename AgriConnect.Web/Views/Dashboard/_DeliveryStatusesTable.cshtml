@@ -1,0 +1,26 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.DeliveryStatuses.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">These are system-wide Supplier API delivery status records; the API does not include supplier ownership details in this response.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Delivery statuses returned by the Supplier API</caption>
+            <thead><tr><th scope="col">Delivery record</th><th scope="col">Supplier quotation</th><th scope="col">Status</th><th scope="col">Updated</th><th scope="col">Remarks</th></tr></thead>
+            <tbody>
+                @foreach (var delivery in Model.DeliveryStatuses.Items)
+                {
+                    <tr><td><strong>#@delivery.Id</strong></td><td>#@delivery.SupplierQuotationId</td><td><span class="status-badge">@delivery.Status</span></td><td>@delivery.UpdatedAt.ToLocalTime().ToString("g")</td><td>@(string.IsNullOrWhiteSpace(delivery.Remarks) ? "—" : delivery.Remarks)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.DeliveryStatuses.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><span class="empty-panel-mark" aria-hidden="true">&#9678;</span><strong>No delivery records returned</strong><p>The Supplier API responded successfully with no delivery status records.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Delivery status is unavailable</strong><p>@Model.DeliveryStatuses.Message</p></div></div>
+}

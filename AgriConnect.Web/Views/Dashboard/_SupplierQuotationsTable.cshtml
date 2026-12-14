@@ -1,0 +1,26 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.SupplierQuotations.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">These are system-wide Supplier API records. Supplier IDs are shown as returned; ownership is not verified. Currency is not specified by the API.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Supplier quotations returned by the Supplier API</caption>
+            <thead><tr><th scope="col">Quotation</th><th scope="col">Supplier ID</th><th scope="col">Request</th><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Total</th><th scope="col">Date</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @foreach (var quotation in Model.SupplierQuotations.Items)
+                {
+                    <tr><td><strong>#@quotation.Id</strong></td><td>@quotation.SupplierId</td><td>#@quotation.SupplyRequestId</td><td>@quotation.ProductName</td><td>@quotation.Quantity.ToString("N2")</td><td>@quotation.UnitPrice.ToString("N2")</td><td>@quotation.TotalPrice.ToString("N2")</td><td>@quotation.QuotationDate.ToLocalTime().ToString("d")</td><td><span class="status-badge">@quotation.Status</span></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.SupplierQuotations.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><span class="empty-panel-mark" aria-hidden="true">&#9678;</span><strong>No quotations returned</strong><p>The Supplier API responded successfully with no quotation records.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Quotations are unavailable</strong><p>@Model.SupplierQuotations.Message</p></div></div>
+}

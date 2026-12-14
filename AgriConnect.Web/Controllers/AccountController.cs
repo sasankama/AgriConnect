@@ -111,6 +111,22 @@ namespace AgriConnect.Web.Controllers
                     return LocalRedirect(returnUrl);
                 }
 
+                var user = await _userManager.FindByEmailAsync(model.Email);
+                if (user is not null)
+                {
+                    var roles = await _userManager.GetRolesAsync(user);
+                    var dashboardAction = roles.Contains("Admin") ? "Admin"
+                        : roles.Contains("Officer") ? "Officer"
+                        : roles.Contains("Supplier") ? "Supplier"
+                        : roles.Contains("Farmer") ? "Farmer"
+                        : null;
+
+                    if (dashboardAction is not null)
+                    {
+                        return RedirectToAction(dashboardAction, "Dashboard");
+                    }
+                }
+
                 return RedirectToAction("Index", "Home");
             }
 

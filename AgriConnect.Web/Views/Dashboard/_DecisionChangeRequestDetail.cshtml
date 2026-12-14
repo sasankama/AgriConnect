@@ -1,0 +1,27 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.DecisionChangeRequestDetail.State == AgriConnect.Web.Services.ApiReadState.Success && Model.DecisionChangeRequestDetail.Items.Count > 0)
+{
+    var request = Model.DecisionChangeRequestDetail.Items[0];
+    @if (Model.CurrentAction == "ReviewDecisionChangeRequest")
+    {
+        <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Read-only phase: review cannot be submitted</strong><p>No approval, rejection, or other write action is available in this integration phase.</p></div></div>
+    }
+    <div class="dashboard-data-notice" role="note">Request details are shown as returned by the Admin API. This screen does not modify the request.</div>
+    <dl class="request-detail-grid">
+        <div><dt>Request ID</dt><dd>#@request.Id</dd></div>
+        <div><dt>Officer verification ID</dt><dd>#@request.OfficerVerificationId</dd></div>
+        <div><dt>Officer ID</dt><dd>@request.OfficerId</dd></div>
+        <div><dt>Requested status</dt><dd><span class="status-badge">@request.RequestedStatus</span></dd></div>
+        <div><dt>Admin status</dt><dd><span class="status-badge">@request.AdminStatus</span></dd></div>
+        <div><dt>Submitted</dt><dd>@request.CreatedAt.ToLocalTime().ToString("g")</dd></div>
+        <div><dt>Reason</dt><dd>@request.Reason</dd></div>
+        <div><dt>Reviewed by</dt><dd>@(request.ReviewedBy ?? "Not reviewed")</dd></div>
+        <div><dt>Reviewed</dt><dd>@(request.ReviewedAt?.ToLocalTime().ToString("g") ?? "Not reviewed")</dd></div>
+        <div><dt>Admin remarks</dt><dd>@(request.AdminRemarks ?? "No remarks")</dd></div>
+    </dl>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>@(Model.DecisionChangeRequestDetail.State == AgriConnect.Web.Services.ApiReadState.NotFound ? "Request not found" : "Request details are unavailable")</strong><p>@(string.IsNullOrWhiteSpace(Model.DecisionChangeRequestDetail.Message) ? "The Admin API did not return this request." : Model.DecisionChangeRequestDetail.Message)</p></div></div>
+}

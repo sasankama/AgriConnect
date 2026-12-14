@@ -4,106 +4,82 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - AgriConnect.Web</title>
+    <meta name="theme-color" content="#174a35" />
+    <title>@ViewData["Title"] - AgriConnect</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/AgriConnect.Web.styles.css" asp-append-version="true" />
 </head>
-
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                    AgriConnect.Web
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg site-navbar" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand brand-lockup" asp-controller="Home" asp-action="Index" aria-label="AgriConnect home">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" focusable="false">
+                            <path d="M25.8 5.7C16.2 5.5 8.7 8.4 7 15c-1 4 1.1 7.3 4.7 8.2 6.7 1.8 12.9-5.8 14.1-17.5ZM8.1 26.4c3.4-6.2 7.6-10.4 13-13.6" />
+                        </svg>
+                    </span>
+                    <span>AgriConnect</span>
                 </a>
 
-                <button class="navbar-toggler" type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent"
-                        aria-expanded="false"
-                        aria-label="Toggle navigation">
+                <button class="navbar-toggler site-nav-toggle" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#siteNavigation"
+                        aria-controls="siteNavigation" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="siteNavigation">
+                    <ul class="navbar-nav mx-auto site-nav-links">
                         <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Home"
-                               asp-action="Index">Home</a>
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
-
                         <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Home"
-                               asp-action="Privacy">Privacy</a>
+                            <a class="nav-link" href="/#communities">Our community</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
                     </ul>
 
-                    <ul class="navbar-nav">
-
-                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    <div class="site-nav-account">
+                        @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <span class="nav-link text-dark">
-                                    Hello, @User.Identity.Name!
-                                </span>
-                            </li>
-
-                            <li class="nav-item">
-                                <form asp-controller="Account"
-                                      asp-action="Logout"
-                                      method="post">
-                                    <button type="submit"
-                                            class="nav-link btn btn-link text-dark">
-                                        Logout
-                                    </button>
-                                </form>
-                            </li>
+                            <span class="account-greeting">Hello, @User.Identity.Name</span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-light btn-sm site-nav-logout">Sign out</button>
+                            </form>
                         }
                         else
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Account"
-                                   asp-action="Login">Login</a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Account"
-                                   asp-action="Register">Register</a>
-                            </li>
+                            <a class="nav-login" asp-controller="Account" asp-action="Login">Sign in</a>
+                            <a class="btn btn-light btn-sm site-nav-cta" asp-controller="Account" asp-action="Register">Get started</a>
                         }
-
-                    </ul>
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
 
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+    <main id="main-content" class="site-main" role="main">
+        @RenderBody()
+    </main>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - AgriConnect.Web -
-            <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <a class="footer-brand" asp-controller="Home" asp-action="Index">AgriConnect</a>
+            <p class="footer-note">A stronger connection across agriculture.</p>
+            <div class="footer-meta">
+                <span>&copy; @DateTime.UtcNow.Year AgriConnect</span>
+                <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </div>
         </div>
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

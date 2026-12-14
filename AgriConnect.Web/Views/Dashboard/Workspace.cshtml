@@ -1,0 +1,158 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = Model.PageTitle;
+}
+
+<div class="dashboard-page">
+    <div class="container dashboard-container">
+        <div class="dashboard-topbar">
+            <div>
+                <span class="dashboard-context">AgriConnect workspace</span>
+                <h1>@Model.PageTitle</h1>
+                <p>@Model.PageDescription</p>
+            </div>
+            <div class="dashboard-user">
+                <span class="dashboard-user-mark" aria-hidden="true">@Model.RoleName.Substring(0, 1)</span>
+                <span><strong>@Model.RoleName</strong><small>@User.Identity?.Name</small></span>
+            </div>
+        </div>
+
+        <div class="dashboard-layout">
+            <aside class="dashboard-sidebar" aria-label="@Model.RoleName dashboard navigation">
+                <div class="sidebar-label">Workspace</div>
+                <nav class="dashboard-nav">
+                    @foreach (var item in Model.Navigation)
+                    {
+                        <a class="dashboard-nav-link @(Model.CurrentAction == item.Action ? "active" : string.Empty)"
+                           asp-controller="Dashboard" asp-action="@item.Action" aria-current="@(Model.CurrentAction == item.Action ? "page" : null)">
+                            <span class="dashboard-nav-icon" aria-hidden="true"></span>
+                            <span>@item.Title</span>
+                            <span class="dashboard-nav-arrow" aria-hidden="true">&rsaquo;</span>
+                        </a>
+                    }
+                </nav>
+                <div class="dashboard-sidebar-note">
+                    <span class="sidebar-note-icon" aria-hidden="true">i</span>
+                    <p>Web pages are role-restricted. The APIs do not currently verify Web Identity roles or record ownership.</p>
+                </div>
+            </aside>
+
+            <section class="dashboard-content" aria-label="Dashboard content" aria-busy="false">
+                <div class="dashboard-loading-indicator" role="status" aria-live="polite" hidden>
+                    <span class="dashboard-loading-spinner" aria-hidden="true"></span>
+                    <span>Loading the selected workspace section…</span>
+                </div>
+                @if (Model.IsOverview)
+                {
+                    <div class="dashboard-welcome">
+                        <div>
+                            <span class="eyebrow"><span class="eyebrow-dot"></span> @Model.RoleName workspace</span>
+                            <h2>Welcome to your workspace</h2>
+                            <p>Quick counts from connected endpoints. These records are system-wide and are not linked to your Identity account.</p>
+                        </div>
+                        <span class="welcome-illustration" aria-hidden="true">
+                            <svg viewBox="0 0 64 64" focusable="false"><path d="M51 11C31 11 16 17 13 31c-2 9 3 16 11 18 14 4 26-10 27-38ZM10 55c7-13 16-22 30-30" /></svg>
+                        </span>
+                    </div>
+
+                    @if (Model.Metrics.Count > 0)
+                    {
+                        <div class="row g-3 dashboard-metrics">
+                            @foreach (var metric in Model.Metrics)
+                            {
+                                @await Html.PartialAsync("_MetricCard", metric)
+                            }
+                        </div>
+                    }
+
+                    <div class="workspace-section-heading">
+                        <div>
+                            <h2>Your workspace</h2>
+                            <p>Available areas for your role</p>
+                        </div>
+                        <span class="workspace-role-pill">@Model.RoleName</span>
+                    </div>
+
+                    <div class="row g-3 workspace-modules">
+                        @foreach (var item in Model.Navigation.Where(item => item.Action != Model.CurrentAction))
+                        {
+                            <div class="col-md-6">
+                                <a class="workspace-module-card" asp-controller="Dashboard" asp-action="@item.Action">
+                                    <span class="module-card-icon" aria-hidden="true"><span class="dashboard-nav-icon"></span></span>
+                                    <span class="module-card-copy"><strong>@item.Title</strong><small>@item.Description</small></span>
+                                    <span class="module-card-arrow" aria-hidden="true">&rarr;</span>
+                                </a>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="dashboard-panel-heading">
+                        <span class="eyebrow"><span class="eyebrow-dot"></span> @Model.RoleName tools</span>
+                        <h2>@Model.PageTitle</h2>
+                        <p>@Model.PageDescription</p>
+                    </div>
+
+                    @if (Model.CurrentAction == "DecisionChangeRequestDetails" || Model.CurrentAction == "ReviewDecisionChangeRequest")
+                    {
+                        @await Html.PartialAsync("_DecisionChangeRequestDetail", Model)
+                    }
+                    else if (Model.CurrentAction == "DecisionChangeRequests" || Model.CurrentAction == "PendingDecisionChangeRequests")
+                    {
+                        @await Html.PartialAsync("_DecisionChangeRequestsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "AddCropListing")
+                    {
+                        <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Read-only integration</strong><p>Crop listing creation is a write operation and is not enabled in this phase.</p></div></div>
+                    }
+                    else if (Model.CurrentAction == "AddInventory")
+                    {
+                        <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Read-only integration</strong><p>Inventory creation is a write operation and is not enabled in this phase.</p></div></div>
+                    }
+                    else if (Model.CurrentAction == "OfficerChangeRequests")
+                    {
+                        <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>No read endpoint is available</strong><p>The Officer API exposes an admin-change write route, but no read endpoint for admin change request records.</p></div></div>
+                    }
+                    else if (Model.CurrentAction == "CropListings" || Model.CurrentAction == "FarmerCropListings")
+                    {
+                        @await Html.PartialAsync("_CropListingsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "AvailableProducts")
+                    {
+                        @await Html.PartialAsync("_SupplierInventoryTable", Model)
+                    }
+                    else if (Model.CurrentAction == "SupplyRequests")
+                    {
+                        @await Html.PartialAsync("_SupplyRequestsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "FarmerRequests")
+                    {
+                        @await Html.PartialAsync("_OfficerFarmerRequestsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "Verifications")
+                    {
+                        @await Html.PartialAsync("_OfficerVerificationsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "OrderConfirmations")
+                    {
+                        @await Html.PartialAsync("_OrderConfirmationsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "Quotations" || Model.CurrentAction == "OfficerQuotations")
+                    {
+                        @await Html.PartialAsync("_SupplierQuotationsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "DeliveryStatuses")
+                    {
+                        @await Html.PartialAsync("_DeliveryStatusesTable", Model)
+                    }
+                    else
+                    {
+                        <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Data section not connected</strong><p>@Model.DataNotice</p></div></div>
+                    }
+                }
+            </section>
+        </div>
+    </div>
+</div>
