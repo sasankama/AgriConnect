@@ -1,0 +1,42 @@
+
+@baseUrl = http://localhost:5112
+@requestId = 1
+
+### 1. Create a decision change request
+POST {{baseUrl}}/api/DecisionChangeRequests
+Content-Type: application/json
+
+{
+  "officerVerificationId": 2,
+  "officerId": "OFFICER-001",
+  "requestedStatus": "Rejected",
+  "reason": "Requesting a review because the original decision needs correction."
+}
+
+### 2. Get all decision change requests
+GET {{baseUrl}}/api/DecisionChangeRequests
+Accept: application/json
+
+### 3. Get a decision change request by ID
+GET {{baseUrl}}/api/DecisionChangeRequests/{{requestId}}
+Accept: application/json
+
+### 4. Approve a decision change request
+PUT {{baseUrl}}/api/DecisionChangeRequests/{{requestId}}/review
+Content-Type: application/json
+
+{
+  "adminId": "ADMIN-001",
+  "status": "Approved",
+  "remarks": "Request reviewed and approved."
+}
+
+### 5. Reject a decision change request
+PUT {{baseUrl}}/api/DecisionChangeRequests/{{requestId}}/review
+Content-Type: application/json
+
+{
+  "adminId": "ADMIN-001",
+  "status": "Rejected",
+  "remarks": "Insufficient justification for changing the original decision."
+}
