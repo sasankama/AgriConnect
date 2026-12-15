@@ -1,4 +1,6 @@
 ﻿
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using AgriConnect.Admin.API.Data;
@@ -13,13 +15,16 @@ namespace AgriConnect.Admin.API.Controllers
     {
         private readonly AdminDbContext _context;
         private readonly OfficerApiService _officerApiService;
+        private readonly IConfiguration _configuration;
 
         public DecisionChangeRequestsController(
             AdminDbContext context,
-            OfficerApiService officerApiService)
+            OfficerApiService officerApiService,
+            IConfiguration configuration)
         {
             _context = context;
             _officerApiService = officerApiService;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -82,6 +87,17 @@ namespace AgriConnect.Admin.API.Controllers
             int id,
             [FromBody] AdminReviewDto review)
         {
+            var configuredSecret = _configuration["ApiSettings:InternalAdminReviewSecret"];
+            var suppliedSecret = Request.Headers["X-Internal-Admin-Review-Key"].ToString();
+            if (string.IsNullOrWhiteSpace(configuredSecret) ||
+                string.IsNullOrWhiteSpace(suppliedSecret) ||
+                !CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(configuredSecret),
+                    Encoding.UTF8.GetBytes(suppliedSecret)))
+            {
+                return Unauthorized();
+            }
+
             var request = await _context.DecisionChangeRequests
                 .FindAsync(id);
 

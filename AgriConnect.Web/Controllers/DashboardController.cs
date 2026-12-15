@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AgriConnect.Web.Services;
 using AgriConnect.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -27,11 +28,14 @@ public class DashboardController : Controller
     private static readonly IReadOnlyList<DashboardNavigationItemViewModel> FarmerNavigation =
     [
         new() { Action = nameof(Farmer), Title = "Overview", Description = "Your farmer workspace at a glance." },
-        new() { Action = nameof(CropListings), Title = "Crop listings", Description = "View crop listings currently available in the system." },
-        new() { Action = nameof(AddCropListing), Title = "Add crop listing", Description = "Create a crop listing using the available listing form." },
-        new() { Action = nameof(AvailableProducts), Title = "Available products", Description = "Browse products listed by the agricultural community." },
-        new() { Action = nameof(SupplyRequests), Title = "Supply requests", Description = "Review supply request information and statuses." },
-        new() { Action = nameof(OrderConfirmations), Title = "Order confirmations", Description = "View order confirmation information where available." }
+        new() { Action = nameof(SupplyRequests), Title = "Submit Supply Request", Description = "Submit and review your supply requests." },
+        new() { Action = nameof(AddCropListing), Title = "Add Crop Listing", Description = "Publish a crop listing." },
+        new() { Action = nameof(CropListings), Title = "My Crop Listings", Description = "View your published crops." },
+        new() { Action = nameof(AvailableProducts), Title = "Available Products", Description = "Browse supplier inventory records." },
+        new() { Action = nameof(SupplierQuotations), Title = "Supplier Quotations", Description = "Review quotations for your supply requests." },
+        new() { Action = nameof(CompareApprovedQuotations), Title = "Compare Approved Quotations", Description = "Compare offers approved by an Officer." },
+        new() { Action = nameof(ConfirmOrder), Title = "Confirm Order", Description = "Confirm an approved supplier quotation." },
+        new() { Action = nameof(OrderConfirmations), Title = "My Orders and Deliveries", Description = "Review your confirmed orders and available delivery updates." }
     ];
 
     private static readonly IReadOnlyList<DashboardNavigationItemViewModel> SupplierNavigation =
@@ -57,48 +61,81 @@ public class DashboardController : Controller
     [
         new() { Action = nameof(Admin), Title = "Overview", Description = "Your administrator workspace at a glance." },
         new() { Action = nameof(DecisionChangeRequests), Title = "Decision change requests", Description = "View submitted decision change requests." },
-        new() { Action = nameof(PendingDecisionChangeRequests), Title = "Pending review", Description = "Review requests awaiting administrator action." }
+        new() { Action = nameof(PendingDecisionChangeRequests), Title = "Pending review", Description = "Review requests awaiting administrator action." },
+        new() { Controller = "EmployeeAccounts", Action = "Index", Title = "Employee Management", Description = "Create and manage company-issued Officer and Admin accounts." }
     ];
 
     [Authorize(Roles = "Farmer")]
     public async Task<IActionResult> Farmer(CancellationToken cancellationToken)
     {
-        var model = CreateWorkspace("Farmer", nameof(Farmer), FarmerNavigation, "A dedicated workspace for crop listings, supply requests and order activity.");
-        var cropTask = _farmerApi.GetCropListingsAsync(cancellationToken);
-        var requestsTask = _farmerApi.GetSupplyRequestsAsync(cancellationToken);
-        var ordersTask = _farmerApi.GetOrderConfirmationsAsync(cancellationToken);
-        var inventoryTask = _supplierApi.GetInventoryAsync(cancellationToken);
-        await Task.WhenAll(cropTask, requestsTask, ordersTask, inventoryTask);
-        var cropSection = ToSection(await cropTask);
-        var requestSection = ToSection(await requestsTask);
-        var orderSection = ToSection(await ordersTask);
-        var inventorySection = ToSection(await inventoryTask);
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId))
+        {
+            return Challenge();
+        }
+
+        var model = CreateWorkspace("Farmer", nameof(Farmer), FarmerNavigation, "A dedicated workspace for your crops, requests, quotations and orders.");
+        var cropsTask = GetFarmerCropListingsAsync(farmerId, cancellationToken);
+        var requestsTask = GetFarmerSupplyRequestsAsync(farmerId, cancellationToken);
+        var quotationsTask = GetFarmerQuotationsAsync(farmerId, approvedOnly: true, cancellationToken);
+        var ordersTask = GetFarmerOrdersAsync(farmerId, cancellationToken);
+        await Task.WhenAll(cropsTask, requestsTask, quotationsTask, ordersTask);
+        var crops = ToSection(await cropsTask);
+        var requests = ToSection(await requestsTask);
+        var quotations = ToSection(await quotationsTask);
+        var orders = ToSection(await ordersTask);
+
         return View("Workspace", model with
         {
-            CropListings = cropSection,
-            SupplyRequests = requestSection,
-            OrderConfirmations = orderSection,
-            SupplierInventory = inventorySection,
+            CropListings = crops,
+            SupplyRequests = requests,
+            ApprovedFarmerQuotations = quotations,
+            FarmerOrders = orders,
             Metrics =
             [
-                ToMetric("Crop listings", cropSection),
-                ToMetric("Supply requests", requestSection),
-                ToMetric("Order confirmations", orderSection),
-                ToMetric("Supplier inventory", inventorySection)
+                ToMetric("My crop listings", crops),
+                ToMetric("My supply requests", requests),
+                ToMetric("Approved quotations", quotations),
+                ToMetric("My orders", orders)
             ],
-            DataNotice = "Counts reflect system-wide API records. The APIs do not link these records to the signed-in Identity user, so they are not presented as personal account totals."
+            DataNotice = "Farmer records are filtered by the signed-in Identity user ID. Delivery details are shown only when returned by the Supplier API."
         });
     }
 
     [Authorize(Roles = "Farmer")]
     public async Task<IActionResult> CropListings(CancellationToken cancellationToken)
     {
-        var result = await _farmerApi.GetCropListingsAsync(cancellationToken);
-        return View("Workspace", CreateWorkspace("Farmer", nameof(CropListings), FarmerNavigation, "Crop listings returned by the Farmer API.") with { CropListings = ToSection(result) });
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId)) return Challenge();
+        var result = await GetFarmerCropListingsAsync(farmerId, cancellationToken);
+        return View("Workspace", CreateWorkspace("Farmer", nameof(CropListings), FarmerNavigation, "Your published crop listings.") with { CropListings = ToSection(result) });
     }
 
     [Authorize(Roles = "Farmer")]
-    public IActionResult AddCropListing() => View("Workspace", CreateWorkspace("Farmer", nameof(AddCropListing), FarmerNavigation, "Create a crop listing using the available listing form."));
+    public IActionResult AddCropListing() => View("Workspace", CreateWorkspace("Farmer", nameof(AddCropListing), FarmerNavigation, "Publish a crop listing.") with { CropListingForm = new CropListingFormViewModel() });
+
+    [Authorize(Roles = "Farmer")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateCropListing(CropListingFormViewModel form, CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId)) return Challenge();
+        if (!ModelState.IsValid)
+        {
+            return View("Workspace", CreateWorkspace("Farmer", nameof(AddCropListing), FarmerNavigation, "Publish a crop listing.") with { CropListingForm = form });
+        }
+
+        var result = await _farmerApi.CreateCropListingAsync(farmerId, form.CropName, form.QuantityKg!.Value, form.PricePerKg!.Value, form.Description, cancellationToken);
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View("Workspace", CreateWorkspace("Farmer", nameof(AddCropListing), FarmerNavigation, "Publish a crop listing.") with { CropListingForm = form });
+        }
+
+        TempData["DashboardSuccess"] = "Your crop listing was published successfully.";
+        return RedirectToAction(nameof(CropListings));
+    }
 
     [Authorize(Roles = "Farmer")]
     public async Task<IActionResult> AvailableProducts(CancellationToken cancellationToken)
@@ -110,15 +147,139 @@ public class DashboardController : Controller
     [Authorize(Roles = "Farmer")]
     public async Task<IActionResult> SupplyRequests(CancellationToken cancellationToken)
     {
-        var result = await _farmerApi.GetSupplyRequestsAsync(cancellationToken);
-        return View("Workspace", CreateWorkspace("Farmer", nameof(SupplyRequests), FarmerNavigation, "Supply requests returned by the Farmer API.") with { SupplyRequests = ToSection(result) });
+        return await RenderSupplyRequestsAsync(new SupplyRequestFormViewModel(), cancellationToken);
+    }
+
+    [Authorize(Roles = "Farmer")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateSupplyRequest(SupplyRequestFormViewModel form, CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId))
+        {
+            ModelState.AddModelError(string.Empty, "Your account could not be identified. Please sign in again.");
+            return await RenderSupplyRequestsAsync(form, cancellationToken);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return await RenderSupplyRequestsAsync(form, cancellationToken);
+        }
+
+        var result = await _farmerApi.CreateSupplyRequestAsync(
+            farmerId,
+            form.ItemName,
+            form.Quantity!.Value,
+            form.DeliveryLocation,
+            form.PreferredDate!.Value,
+            cancellationToken);
+
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty, result.Message);
+            return await RenderSupplyRequestsAsync(form, cancellationToken);
+        }
+
+        TempData["DashboardSuccess"] = "Your supply request was submitted successfully.";
+        return RedirectToAction(nameof(SupplyRequests));
+    }
+
+    [Authorize(Roles = "Farmer")]
+    public async Task<IActionResult> SupplierQuotations(CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId)) return Challenge();
+        var result = await GetFarmerQuotationsAsync(farmerId, approvedOnly: false, cancellationToken);
+        return View("Workspace", CreateWorkspace("Farmer", nameof(SupplierQuotations), FarmerNavigation, "Quotations for your supply requests.") with { FarmerQuotations = ToSection(result) });
+    }
+
+    [Authorize(Roles = "Farmer")]
+    public async Task<IActionResult> CompareApprovedQuotations(CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId)) return Challenge();
+        var result = await GetFarmerQuotationsAsync(farmerId, approvedOnly: true, cancellationToken);
+        var section = ToSection(result);
+        if (section.State is ApiReadState.Success or ApiReadState.Empty)
+        {
+            section = ToFilteredSection(result, section.Items.OrderBy(item => item.Quotation.TotalPrice).ToArray());
+        }
+        return View("Workspace", CreateWorkspace("Farmer", nameof(CompareApprovedQuotations), FarmerNavigation, "Approved offers sorted by total price.") with { ApprovedFarmerQuotations = section });
+    }
+
+    [Authorize(Roles = "Farmer")]
+    public async Task<IActionResult> ConfirmOrder(CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId)) return Challenge();
+        return await RenderConfirmOrderAsync(farmerId, new ConfirmOrderFormViewModel(), cancellationToken);
+    }
+
+    [Authorize(Roles = "Farmer")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateOrderConfirmation(ConfirmOrderFormViewModel form, CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId)) return Challenge();
+        if (!ModelState.IsValid)
+        {
+            return await RenderConfirmOrderAsync(farmerId, form, cancellationToken);
+        }
+
+        var approved = await GetFarmerQuotationsAsync(farmerId, approvedOnly: true, cancellationToken);
+        if (approved.State is not (ApiReadState.Success or ApiReadState.Empty) || approved.Data is null)
+        {
+            ModelState.AddModelError(string.Empty, approved.Message ?? "Approved quotations could not be verified.");
+            return await RenderConfirmOrderAsync(farmerId, form, cancellationToken);
+        }
+
+        var selected = approved.Data.FirstOrDefault(item => item.Quotation.Id == form.SupplierQuotationId);
+        if (selected is null)
+        {
+            ModelState.AddModelError(nameof(form.SupplierQuotationId), "Select an approved quotation for one of your supply requests.");
+            return await RenderConfirmOrderAsync(farmerId, form, cancellationToken);
+        }
+
+        var existingOrders = await _farmerApi.GetOrderConfirmationsAsync(cancellationToken);
+        if (existingOrders.State is not (ApiReadState.Success or ApiReadState.Empty))
+        {
+            ModelState.AddModelError(string.Empty, "Existing orders could not be checked. Please try again later.");
+            return await RenderConfirmOrderAsync(farmerId, form, cancellationToken);
+        }
+
+        if (existingOrders.Data?.Any(order => order.FarmerId == farmerId && order.SupplierQuotationId == selected.Quotation.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) == true)
+        {
+            ModelState.AddModelError(string.Empty, "You have already confirmed an order for this quotation.");
+            return await RenderConfirmOrderAsync(farmerId, form, cancellationToken);
+        }
+
+        var result = await _farmerApi.CreateOrderConfirmationAsync(
+            farmerId,
+            selected.Quotation.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            cancellationToken);
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty, result.Message);
+            return await RenderConfirmOrderAsync(farmerId, form, cancellationToken);
+        }
+
+        TempData["DashboardSuccess"] = "Your order was confirmed successfully.";
+        return RedirectToAction(nameof(OrderConfirmations));
     }
 
     [Authorize(Roles = "Farmer")]
     public async Task<IActionResult> OrderConfirmations(CancellationToken cancellationToken)
     {
-        var result = await _farmerApi.GetOrderConfirmationsAsync(cancellationToken);
-        return View("Workspace", CreateWorkspace("Farmer", nameof(OrderConfirmations), FarmerNavigation, "Order confirmations returned by the Farmer API.") with { OrderConfirmations = ToSection(result) });
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(farmerId)) return Challenge();
+        var result = await GetFarmerOrdersAsync(farmerId, cancellationToken);
+        return View("Workspace", CreateWorkspace("Farmer", nameof(OrderConfirmations), FarmerNavigation, "Your confirmed orders and available delivery updates.") with
+        {
+            FarmerOrders = ToSection(result),
+            DataNotice = "Delivery details are supplied by the Supplier API and may be absent until a supplier records an update."
+        });
     }
 
     [Authorize(Roles = "Supplier")]
@@ -159,7 +320,42 @@ public class DashboardController : Controller
     }
 
     [Authorize(Roles = "Supplier")]
-    public IActionResult AddInventory() => View("Workspace", CreateWorkspace("Supplier", nameof(AddInventory), SupplierNavigation, "Create a supplier inventory item."));
+    public Task<IActionResult> AddInventory(CancellationToken cancellationToken) =>
+        RenderInventoryFormAsync(new SupplierInventoryFormViewModel(), cancellationToken);
+
+    [Authorize(Roles = "Supplier")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateInventory(SupplierInventoryFormViewModel form, CancellationToken cancellationToken)
+    {
+        var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(supplierId))
+        {
+            ModelState.AddModelError(string.Empty, "Your account could not be identified. Please sign in again.");
+            return await RenderInventoryFormAsync(form, cancellationToken);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return await RenderInventoryFormAsync(form, cancellationToken);
+        }
+
+        var result = await _supplierApi.CreateInventoryAsync(
+            supplierId,
+            form.ProductName,
+            form.AvailableQuantity!.Value,
+            form.UnitPrice!.Value,
+            cancellationToken);
+
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty, result.Message);
+            return await RenderInventoryFormAsync(form, cancellationToken);
+        }
+
+        TempData["DashboardSuccess"] = "Inventory was added successfully.";
+        return RedirectToAction(nameof(Inventory));
+    }
 
     [Authorize(Roles = "Supplier")]
     public async Task<IActionResult> FarmerCropListings(CancellationToken cancellationToken)
@@ -171,8 +367,55 @@ public class DashboardController : Controller
     [Authorize(Roles = "Supplier")]
     public async Task<IActionResult> Quotations(CancellationToken cancellationToken)
     {
-        var result = await _supplierApi.GetQuotationsAsync(cancellationToken);
-        return View("Workspace", CreateWorkspace("Supplier", nameof(Quotations), SupplierNavigation, "System-wide quotations returned by the Supplier API.") with { SupplierQuotations = ToSection(result) });
+        return await RenderQuotationsAsync(new SupplierQuotationFormViewModel(), cancellationToken);
+    }
+
+    [Authorize(Roles = "Supplier")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateQuotation(SupplierQuotationFormViewModel form, CancellationToken cancellationToken)
+    {
+        var supplierId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(supplierId))
+        {
+            ModelState.AddModelError(string.Empty, "Your account could not be identified. Please sign in again.");
+            return await RenderQuotationsAsync(form, cancellationToken);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return await RenderQuotationsAsync(form, cancellationToken);
+        }
+
+        var requests = await _farmerApi.GetSupplyRequestsAsync(cancellationToken);
+        if (requests.State is not (ApiReadState.Success or ApiReadState.Empty))
+        {
+            ModelState.AddModelError(string.Empty, "Farmer requests could not be verified right now. Please try again later.");
+            return await RenderQuotationsAsync(form, cancellationToken);
+        }
+
+        if (requests.Data is null || !requests.Data.Any(request => request.Id == form.SupplyRequestId))
+        {
+            ModelState.AddModelError(nameof(form.SupplyRequestId), "Select an existing farmer supply request.");
+            return await RenderQuotationsAsync(form, cancellationToken);
+        }
+
+        var result = await _supplierApi.CreateQuotationAsync(
+            supplierId,
+            form.SupplyRequestId,
+            form.ProductName,
+            form.Quantity!.Value,
+            form.UnitPrice!.Value,
+            cancellationToken);
+
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty, result.Message);
+            return await RenderQuotationsAsync(form, cancellationToken);
+        }
+
+        TempData["DashboardSuccess"] = "Your quotation was submitted successfully.";
+        return RedirectToAction(nameof(Quotations));
     }
 
     [Authorize(Roles = "Supplier")]
@@ -182,8 +425,22 @@ public class DashboardController : Controller
         return View("Workspace", CreateWorkspace("Supplier", nameof(DeliveryStatuses), SupplierNavigation, "System-wide delivery records returned by the Supplier API.") with { DeliveryStatuses = ToSection(result) });
     }
 
+    [Authorize(Roles = "Officer,Admin")]
+    public async Task<IActionResult> Workspace(CancellationToken cancellationToken)
+    {
+        if (User.IsInRole("Admin"))
+        {
+            return await AdminWorkspaceAsync(cancellationToken);
+        }
+
+        return await OfficerWorkspaceAsync(cancellationToken);
+    }
+
     [Authorize(Roles = "Officer")]
-    public async Task<IActionResult> Officer(CancellationToken cancellationToken)
+    public Task<IActionResult> Officer(CancellationToken cancellationToken) =>
+        OfficerWorkspaceAsync(cancellationToken);
+
+    private async Task<IActionResult> OfficerWorkspaceAsync(CancellationToken cancellationToken)
     {
         var model = CreateWorkspace("Officer", nameof(Officer), OfficerNavigation, "An agricultural oversight workspace for verifications, requests and supplier quotations.");
         var verificationsTask = _officerApi.GetVerificationsAsync(cancellationToken);
@@ -234,7 +491,10 @@ public class DashboardController : Controller
     public IActionResult OfficerChangeRequests() => RenderWorkspace("Officer", nameof(OfficerChangeRequests), OfficerNavigation, "The Officer API has no read endpoint for administrator change requests.");
 
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Admin(CancellationToken cancellationToken)
+    public Task<IActionResult> Admin(CancellationToken cancellationToken) =>
+        AdminWorkspaceAsync(cancellationToken);
+
+    private async Task<IActionResult> AdminWorkspaceAsync(CancellationToken cancellationToken)
     {
         var result = await _adminApi.GetDecisionChangeRequestsAsync(cancellationToken);
         var requests = ToSection(result);
@@ -293,6 +553,174 @@ public class DashboardController : Controller
         {
             DecisionChangeRequestDetail = ToItemSection(result),
             DataNotice = result.Message ?? string.Empty
+        });
+    }
+
+    private async Task<IActionResult> RenderSupplyRequestsAsync(
+        SupplyRequestFormViewModel form,
+        CancellationToken cancellationToken)
+    {
+        var farmerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var result = string.IsNullOrWhiteSpace(farmerId)
+            ? new ApiReadResult<IReadOnlyList<SupplyRequestApiModel>>(ApiReadState.Rejected, Message: "Your account could not be identified. Please sign in again.")
+            : await GetFarmerSupplyRequestsAsync(farmerId, cancellationToken);
+        return View("Workspace", CreateWorkspace("Farmer", nameof(SupplyRequests), FarmerNavigation, "Submit and review your supply requests.") with
+        {
+            SupplyRequests = ToSection(result),
+            SupplyRequestForm = form
+        });
+    }
+
+    private async Task<IActionResult> RenderConfirmOrderAsync(
+        string farmerId,
+        ConfirmOrderFormViewModel form,
+        CancellationToken cancellationToken)
+    {
+        var result = await GetFarmerQuotationsAsync(farmerId, approvedOnly: true, cancellationToken);
+        form.ApprovedQuotations = result.Data ?? Array.Empty<FarmerQuotationDashboardItem>();
+        return View("Workspace", CreateWorkspace("Farmer", nameof(ConfirmOrder), FarmerNavigation, "Choose an Officer-approved quotation for one of your requests.") with
+        {
+            ApprovedFarmerQuotations = ToSection(result),
+            ConfirmOrderForm = form,
+            DataNotice = result.Message ?? string.Empty
+        });
+    }
+
+    private async Task<ApiReadResult<IReadOnlyList<CropListingApiModel>>> GetFarmerCropListingsAsync(string farmerId, CancellationToken cancellationToken)
+    {
+        var result = await _farmerApi.GetCropListingsAsync(cancellationToken);
+        if (result.State is not (ApiReadState.Success or ApiReadState.Empty)) return result;
+        var ownListings = (result.Data ?? Array.Empty<CropListingApiModel>())
+            .Where(item => string.Equals(item.FarmerId, farmerId, StringComparison.Ordinal))
+            .ToArray();
+        return new ApiReadResult<IReadOnlyList<CropListingApiModel>>(
+            ownListings.Length == 0 ? ApiReadState.Empty : ApiReadState.Success,
+            ownListings);
+    }
+
+    private async Task<ApiReadResult<IReadOnlyList<SupplyRequestApiModel>>> GetFarmerSupplyRequestsAsync(string farmerId, CancellationToken cancellationToken)
+    {
+        var result = await _farmerApi.GetSupplyRequestsAsync(cancellationToken);
+        if (result.State is not (ApiReadState.Success or ApiReadState.Empty)) return result;
+        var ownRequests = (result.Data ?? Array.Empty<SupplyRequestApiModel>())
+            .Where(item => string.Equals(item.FarmerId, farmerId, StringComparison.Ordinal))
+            .ToArray();
+        return new ApiReadResult<IReadOnlyList<SupplyRequestApiModel>>(
+            ownRequests.Length == 0 ? ApiReadState.Empty : ApiReadState.Success,
+            ownRequests);
+    }
+
+    private async Task<ApiReadResult<IReadOnlyList<FarmerQuotationDashboardItem>>> GetFarmerQuotationsAsync(
+        string farmerId,
+        bool approvedOnly,
+        CancellationToken cancellationToken)
+    {
+        var requestsTask = GetFarmerSupplyRequestsAsync(farmerId, cancellationToken);
+        var quotationsTask = _supplierApi.GetQuotationsAsync(cancellationToken);
+        var decisionsTask = _officerApi.GetVerificationsAsync(cancellationToken);
+        await Task.WhenAll(requestsTask, quotationsTask, decisionsTask);
+        var requests = await requestsTask;
+        var quotations = await quotationsTask;
+        var decisions = await decisionsTask;
+
+        if (requests.State is not (ApiReadState.Success or ApiReadState.Empty))
+            return new ApiReadResult<IReadOnlyList<FarmerQuotationDashboardItem>>(requests.State, Message: requests.Message);
+        if (quotations.State is not (ApiReadState.Success or ApiReadState.Empty))
+            return new ApiReadResult<IReadOnlyList<FarmerQuotationDashboardItem>>(quotations.State, Message: quotations.Message);
+        if (decisions.State is not (ApiReadState.Success or ApiReadState.Empty))
+            return new ApiReadResult<IReadOnlyList<FarmerQuotationDashboardItem>>(decisions.State, Message: decisions.Message);
+
+        var ownRequests = requests.Data ?? Array.Empty<SupplyRequestApiModel>();
+        var requestsById = ownRequests.ToDictionary(request => request.Id);
+        var decisionItems = decisions.Data ?? Array.Empty<OfficerVerificationApiModel>();
+        var items = (quotations.Data ?? Array.Empty<SupplierQuotationApiModel>())
+            .Where(quotation => requestsById.ContainsKey(quotation.SupplyRequestId))
+            .Select(quotation =>
+            {
+                var decision = decisionItems.FirstOrDefault(item =>
+                    item.SupplierQuotationId == quotation.Id && item.SupplyRequestId == quotation.SupplyRequestId);
+                return new FarmerQuotationDashboardItem(
+                    quotation,
+                    requestsById[quotation.SupplyRequestId],
+                    decision?.Status ?? "Pending review",
+                    decision?.Remarks);
+            })
+            .Where(item => !approvedOnly || string.Equals(item.DecisionStatus, "Approved", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        return new ApiReadResult<IReadOnlyList<FarmerQuotationDashboardItem>>(
+            items.Length == 0 ? ApiReadState.Empty : ApiReadState.Success,
+            items);
+    }
+
+    private async Task<ApiReadResult<IReadOnlyList<FarmerOrderDashboardItem>>> GetFarmerOrdersAsync(string farmerId, CancellationToken cancellationToken)
+    {
+        var ordersTask = _farmerApi.GetOrderConfirmationsAsync(cancellationToken);
+        var requestsTask = GetFarmerSupplyRequestsAsync(farmerId, cancellationToken);
+        var quotationsTask = _supplierApi.GetQuotationsAsync(cancellationToken);
+        var deliveriesTask = _supplierApi.GetDeliveryStatusesAsync(cancellationToken);
+        await Task.WhenAll(ordersTask, requestsTask, quotationsTask, deliveriesTask);
+        var orders = await ordersTask;
+        if (orders.State is not (ApiReadState.Success or ApiReadState.Empty))
+            return new ApiReadResult<IReadOnlyList<FarmerOrderDashboardItem>>(orders.State, Message: orders.Message);
+
+        var requests = await requestsTask;
+        var quotationsResult = await quotationsTask;
+        var deliveriesResult = await deliveriesTask;
+        var quotations = quotationsResult.Data ?? Array.Empty<SupplierQuotationApiModel>();
+        var deliveries = deliveriesResult.Data ?? Array.Empty<DeliveryStatusApiModel>();
+        var ownRequests = requests.Data ?? Array.Empty<SupplyRequestApiModel>();
+        var ownOrders = (orders.Data ?? Array.Empty<OrderConfirmationApiModel>())
+            .Where(order => string.Equals(order.FarmerId, farmerId, StringComparison.Ordinal))
+            .Select(order =>
+            {
+                var quotation = quotations.FirstOrDefault(item =>
+                    ownRequests.Any(request => request.Id == item.SupplyRequestId) &&
+                    string.Equals(item.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), order.SupplierQuotationId, StringComparison.Ordinal));
+                var request = quotation is null
+                    ? null
+                    : ownRequests.FirstOrDefault(item => item.Id == quotation.SupplyRequestId);
+                var delivery = quotation is null
+                    ? null
+                    : deliveries.Where(item => item.SupplierQuotationId == quotation.Id).OrderByDescending(item => item.UpdatedAt).FirstOrDefault();
+                var deliveryAvailable = deliveriesResult.State is ApiReadState.Success or ApiReadState.Empty;
+                return new FarmerOrderDashboardItem(order, quotation, request, delivery, deliveryAvailable);
+            })
+            .ToArray();
+        return new ApiReadResult<IReadOnlyList<FarmerOrderDashboardItem>>(
+            ownOrders.Length == 0 ? ApiReadState.Empty : ApiReadState.Success,
+            ownOrders);
+    }
+
+    private async Task<IActionResult> RenderInventoryFormAsync(
+        SupplierInventoryFormViewModel form,
+        CancellationToken cancellationToken)
+    {
+        var result = await _supplierApi.GetInventoryAsync(cancellationToken);
+        return View("Workspace", CreateWorkspace("Supplier", nameof(AddInventory), SupplierNavigation, "Create a supplier inventory item.") with
+        {
+            SupplierInventory = ToSection(result),
+            SupplierInventoryForm = form
+        });
+    }
+
+    private async Task<IActionResult> RenderQuotationsAsync(
+        SupplierQuotationFormViewModel form,
+        CancellationToken cancellationToken)
+    {
+        var quotationsTask = _supplierApi.GetQuotationsAsync(cancellationToken);
+        var requestsTask = _farmerApi.GetSupplyRequestsAsync(cancellationToken);
+        await Task.WhenAll(quotationsTask, requestsTask);
+        var requests = await requestsTask;
+        form.AvailableSupplyRequests = requests.Data ?? Array.Empty<SupplyRequestApiModel>();
+        form.SupplyRequestNotice = requests.State == ApiReadState.Empty
+            ? "No farmer supply requests are currently available for quotations."
+            : requests.Message ?? string.Empty;
+        return View("Workspace", CreateWorkspace("Supplier", nameof(Quotations), SupplierNavigation, "System-wide quotations returned by the Supplier API.") with
+        {
+            SupplierQuotations = ToSection(await quotationsTask),
+            SupplierQuotationForm = form,
+            DataNotice = requests.Message ?? string.Empty
         });
     }
 

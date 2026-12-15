@@ -1,0 +1,25 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.SupplyRequests.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Your submitted supply requests</caption>
+            <thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Delivery location</th><th scope="col">Preferred date</th><th scope="col">Submitted</th></tr></thead>
+            <tbody>
+                @foreach (var request in Model.SupplyRequests.Items)
+                {
+                    <tr><td><strong>@request.ItemName</strong></td><td>@request.Quantity.ToString("N2")</td><td>@request.DeliveryLocation</td><td>@request.PreferredDate.ToLocalTime().ToString("d")</td><td>@request.CreatedAt.ToLocalTime().ToString("d")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.SupplyRequests.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><strong>No supply requests yet</strong><p>Requests you submit will appear here.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><div><strong>Your supply requests are unavailable</strong><p>@Model.SupplyRequests.Message</p></div></div>
+}

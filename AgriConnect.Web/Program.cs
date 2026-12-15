@@ -1,9 +1,11 @@
 
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using System.Data;
+using System.Security.Claims;
 using AgriConnect.Web.Data;
 using AgriConnect.Web.Models;
 using AgriConnect.Web.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,7 +19,18 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// Server-side, read-only API clients.
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+});
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.Zero;
+});
+builder.Services.AddScoped<RequireTemporaryPasswordChangeFilter>();
+builder.Services.AddScoped<IEmployeeCredentialEmailSender, EmployeeCredentialEmailSender>();
+
+// Server-side API clients.
 builder.Services.AddHttpClient<FarmerApiReadClient>(client =>
 {
     client.BaseAddress = new Uri(GetRequiredApiBaseAddress(builder.Configuration, "Farmer"));
@@ -43,7 +56,8 @@ builder.Services.AddHttpClient<AdminApiReadClient>(client =>
 });
 
 // MVC
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.AddService<RequireTemporaryPasswordChangeFilter>());
 
 var app = builder.Build();
 
@@ -59,7 +73,80 @@ using (var scope = app.Services.CreateScope())
     {
         if (!await roleManager.RoleExistsAsync(role))
         {
-            await roleManager.CreateAsync(new IdentityRole(role));
+            var roleResult = await roleManager.CreateAsync(new IdentityRole(role));
+            if (!roleResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Could not initialize the required '{role}' Identity role: {string.Join(", ", roleResult.Errors.Select(error => error.Code))}");
+            }
+        }
+    }
+
+    if (app.Environment.IsDevelopment())
+    {
+        var adminEmail = app.Configuration["InitialAdmin:Email"];
+        var adminPassword = app.Configuration["InitialAdmin:Password"];
+        if (string.IsNullOrWhiteSpace(adminEmail) != string.IsNullOrWhiteSpace(adminPassword))
+        {
+            throw new InvalidOperationException(
+                "Development initial Admin provisioning requires both InitialAdmin:Email and InitialAdmin:Password in User Secrets.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(adminEmail))
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            var existingAdmin = await userManager.FindByEmailAsync(adminEmail);
+            if (existingAdmin is null)
+            {
+                var user = new ApplicationUser
+                {
+                    UserName = adminEmail,
+                    Email = adminEmail,
+                    FullName = "AgriConnect Administrator",
+                    LockoutEnabled = true
+                };
+                var createResult = await userManager.CreateAsync(user, adminPassword);
+                if (!createResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Development initial Admin provisioning failed during account creation: {string.Join(", ", createResult.Errors.Select(error => error.Code))}");
+                }
+
+                var roleResult = await userManager.AddToRoleAsync(user, "Admin");
+                if (!roleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Development initial Admin provisioning failed during role assignment: {string.Join(", ", roleResult.Errors.Select(error => error.Code))}");
+                }
+
+                var claimResult = await userManager.AddClaimAsync(user, new Claim(
+                    EmployeeAccountSecurity.MustChangePasswordClaimType,
+                    EmployeeAccountSecurity.MustChangePasswordClaimValue));
+                if (!claimResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Development initial Admin provisioning failed during security setup: {string.Join(", ", claimResult.Errors.Select(error => error.Code))}");
+                }
+
+                app.Logger.LogInformation("Development initial Admin account was provisioned; its password was not logged.");
+            }
+            else if (!await userManager.IsInRoleAsync(existingAdmin, "Admin"))
+            {
+                throw new InvalidOperationException(
+                    "Development initial Admin provisioning found an existing account without the Admin role; it was not modified.");
+            }
+            else
+            {
+                app.Logger.LogInformation("Development initial Admin account already exists; its password and roles were not changed.");
+            }
+
+            await transaction.CommitAsync();
+        }
+        else
+        {
+            app.Logger.LogInformation("Development initial Admin provisioning was skipped because User Secrets are not configured.");
         }
     }
 }

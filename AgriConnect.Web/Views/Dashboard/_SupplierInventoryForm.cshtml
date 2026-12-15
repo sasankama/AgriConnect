@@ -1,0 +1,24 @@
+@model AgriConnect.Web.ViewModels.SupplierInventoryFormViewModel
+
+<form asp-controller="Dashboard" asp-action="CreateInventory" method="post" class="dashboard-form">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="ProductName" class="form-label">Product</label>
+            <input asp-for="ProductName" class="form-control" maxlength="100" />
+            <span asp-validation-for="ProductName" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="AvailableQuantity" class="form-label">Available quantity</label>
+            <input asp-for="AvailableQuantity" class="form-control" type="number" min="0" step="0.01" />
+            <span asp-validation-for="AvailableQuantity" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="UnitPrice" class="form-label">Unit price</label>
+            <input asp-for="UnitPrice" class="form-control" type="number" min="0" step="0.01" />
+            <span asp-validation-for="UnitPrice" class="text-danger"></span>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary mt-3">Add inventory</button>
+</form>

@@ -15,13 +15,13 @@ namespace AgriConnect.Officer.API.Services
         public async Task<List<SupplierQuotationDto>?> GetQuotationsAsync()
         {
             return await _httpClient.GetFromJsonAsync<List<SupplierQuotationDto>>(
-                "api/SupplierQuotations");
+                "api/SupplierQuotation");
         }
 
         public async Task<SupplierQuotationDto?> GetQuotationByIdAsync(int id)
         {
             return await _httpClient.GetFromJsonAsync<SupplierQuotationDto>(
-                $"api/SupplierQuotations/{id}");
+                $"api/SupplierQuotation/{id}");
         }
     }
 }

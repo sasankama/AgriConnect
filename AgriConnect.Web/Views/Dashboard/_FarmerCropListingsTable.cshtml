@@ -1,0 +1,25 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.CropListings.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Your published crop listings</caption>
+            <thead><tr><th scope="col">Crop</th><th scope="col">Quantity (kg)</th><th scope="col">Price per kg</th><th scope="col">Description</th><th scope="col">Posted</th></tr></thead>
+            <tbody>
+                @foreach (var listing in Model.CropListings.Items)
+                {
+                    <tr><td><strong>@listing.CropName</strong></td><td>@listing.QuantityKg.ToString("N2")</td><td>@listing.PricePerKg.ToString("N2")</td><td>@listing.Description</td><td>@listing.PostedDate.ToLocalTime().ToString("d")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.CropListings.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><strong>No crop listings yet</strong><p>Crop listings you publish will appear here.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><div><strong>Your crop listings are unavailable</strong><p>@Model.CropListings.Message</p></div></div>
+}

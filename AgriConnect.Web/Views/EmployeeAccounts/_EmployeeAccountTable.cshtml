@@ -1,0 +1,43 @@
+@model IReadOnlyList<AgriConnect.Web.ViewModels.EmployeeAccountListItemViewModel>
+
+@{
+    var statusAction = Model.FirstOrDefault()?.Role switch
+    {
+        "Farmer" => "SetFarmerStatus",
+        "Supplier" => "SetSupplierStatus",
+        _ => "SetStatus"
+    };
+}
+
+<div class="table-responsive employee-table-wrap">
+    <table class="table employee-account-table align-middle">
+        <caption class="visually-hidden">Employee accounts</caption>
+        <thead><tr><th scope="col">Employee</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Account action</span></th></tr></thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="3"><div class="employee-empty-state">No accounts match this view.</div></td></tr>
+            }
+            else
+            {
+                @foreach (var employee in Model)
+                {
+                    var statusClass = employee.IsDisabled ? "employee-status-disabled" : employee.IsTemporarilyLocked ? "employee-status-locked" : "employee-status-active";
+                    var willActivate = employee.IsDisabled || employee.IsTemporarilyLocked;
+                    <tr>
+                        <td><strong>@employee.FullName</strong><span>@employee.Email</span></td>
+                        <td><span class="employee-status @statusClass">@employee.Status</span></td>
+                        <td class="employee-action-cell">
+                            <form asp-action="@statusAction" method="post" data-confirm="@(willActivate ? "Activate" : "Deactivate") access for @employee.FullName?">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@employee.Id" />
+                                <input type="hidden" name="activate" value="@willActivate.ToString().ToLowerInvariant()" />
+                                <button type="submit" class="btn btn-sm @(willActivate ? "btn-outline-success" : "btn-outline-danger")">@employee.StatusAction</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

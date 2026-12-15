@@ -100,6 +100,16 @@ namespace AgriConnect.Officer.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("SupplierQuotationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OfficerVerifications_SupplierQuotationId")
+                        .HasFilter("[SupplierQuotationId] IS NOT NULL");
+
+                    b.HasIndex("SupplyRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OfficerVerifications_SupplyRequestId")
+                        .HasFilter("[SupplierQuotationId] IS NULL");
+
                     b.ToTable("OfficerVerifications");
                 });
 #pragma warning restore 612, 618

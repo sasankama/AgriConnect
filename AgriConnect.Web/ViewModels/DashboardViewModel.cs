@@ -14,6 +14,9 @@ public sealed record DashboardViewModel
     public ApiDataSectionViewModel<CropListingApiModel> CropListings { get; init; } = new();
     public ApiDataSectionViewModel<SupplyRequestApiModel> SupplyRequests { get; init; } = new();
     public ApiDataSectionViewModel<OrderConfirmationApiModel> OrderConfirmations { get; init; } = new();
+    public ApiDataSectionViewModel<FarmerQuotationDashboardItem> FarmerQuotations { get; init; } = new();
+    public ApiDataSectionViewModel<FarmerQuotationDashboardItem> ApprovedFarmerQuotations { get; init; } = new();
+    public ApiDataSectionViewModel<FarmerOrderDashboardItem> FarmerOrders { get; init; } = new();
     public ApiDataSectionViewModel<SupplierInventoryApiModel> SupplierInventory { get; init; } = new();
     public ApiDataSectionViewModel<SupplierQuotationApiModel> SupplierQuotations { get; init; } = new();
     public ApiDataSectionViewModel<DeliveryStatusApiModel> DeliveryStatuses { get; init; } = new();
@@ -24,6 +27,11 @@ public sealed record DashboardViewModel
     public ApiDataSectionViewModel<DecisionChangeRequestApiModel> DecisionChangeRequestDetail { get; init; } = new();
     public IReadOnlyList<DashboardMetricViewModel> Metrics { get; init; } = [];
     public IReadOnlyList<DashboardNavigationItemViewModel> Navigation { get; init; } = [];
+    public SupplyRequestFormViewModel? SupplyRequestForm { get; init; }
+    public SupplierInventoryFormViewModel? SupplierInventoryForm { get; init; }
+    public SupplierQuotationFormViewModel? SupplierQuotationForm { get; init; }
+    public CropListingFormViewModel? CropListingForm { get; init; }
+    public ConfirmOrderFormViewModel? ConfirmOrderForm { get; init; }
 }
 
 public sealed class ApiDataSectionViewModel<T>
@@ -45,6 +53,7 @@ public sealed class DashboardMetricViewModel
 
 public sealed class DashboardNavigationItemViewModel
 {
+    public string Controller { get; init; } = "Dashboard";
     public string Action { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;

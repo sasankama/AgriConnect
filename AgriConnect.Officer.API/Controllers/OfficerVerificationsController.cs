@@ -47,10 +47,27 @@ namespace AgriConnect.Officer.API.Controllers
             return verification;
         }
 
+        [HttpGet("decision-history")]
+        public async Task<IActionResult> GetDecisionHistory(CancellationToken cancellationToken)
+        {
+            if (!IsValidDecisionHistoryRequest())
+                return Unauthorized();
+
+            var history = await _context.OfficerDecisionHistories
+                .AsNoTracking()
+                .OrderByDescending(entry => entry.ChangedAt)
+                .ToListAsync(cancellationToken);
+
+            return Ok(history);
+        }
+
         [HttpPost]
         public async Task<ActionResult<OfficerVerification>> Create(
             OfficerVerification verification)
         {
+            if (!IsValidInternalRequest())
+                return Unauthorized();
+
             _context.OfficerVerifications.Add(verification);
             await _context.SaveChangesAsync();
 
@@ -64,6 +81,9 @@ namespace AgriConnect.Officer.API.Controllers
         public async Task<IActionResult> Update(
             int id, OfficerVerification verification)
         {
+            if (!IsValidInternalRequest())
+                return Unauthorized();
+
             if (id != verification.Id)
                 return BadRequest();
 
@@ -76,6 +96,9 @@ namespace AgriConnect.Officer.API.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
+            if (!IsValidInternalRequest())
+                return Unauthorized();
+
             var verification = await _context.OfficerVerifications.FindAsync(id);
 
             if (verification == null)
@@ -99,6 +122,129 @@ namespace AgriConnect.Officer.API.Controllers
         {
             var quotations = await _supplierApiService.GetQuotationsAsync();
             return Ok(quotations);
+        }
+
+        [HttpPost("supply-request/{id:int}/decision")]
+        public async Task<IActionResult> DecideSupplyRequest(
+            int id,
+            [FromBody] DTOs.InitialOfficerDecisionDto request)
+        {
+            if (!IsValidInternalRequest())
+                return Unauthorized();
+
+            if (!TryGetInternalOfficerId(out var officerId))
+                return BadRequest("An internal Officer identity is required.");
+
+            var sourceRequest = await _farmerApiService.GetSupplyRequestByIdAsync(id);
+            if (sourceRequest is null)
+                return NotFound("Farmer supply request not found.");
+
+            if (await _context.OfficerVerifications.AnyAsync(verification =>
+                    verification.SupplyRequestId == id &&
+                    verification.SupplierQuotationId == null))
+            {
+                return Conflict("A decision already exists for this farmer supply request.");
+            }
+
+            return await SaveInitialDecisionAsync(
+                new OfficerVerification
+                {
+                    SupplyRequestId = id,
+                    SupplierQuotationId = null,
+                    OfficerId = officerId,
+                    Status = request.Status,
+                    Remarks = request.Remarks?.Trim(),
+                    VerifiedAt = DateTime.UtcNow
+                });
+        }
+
+        [HttpPost("supplier-quotation/{id:int}/decision")]
+        public async Task<IActionResult> DecideSupplierQuotation(
+            int id,
+            [FromBody] DTOs.InitialOfficerDecisionDto request)
+        {
+            if (!IsValidInternalRequest())
+                return Unauthorized();
+
+            if (!TryGetInternalOfficerId(out var officerId))
+                return BadRequest("An internal Officer identity is required.");
+
+            var quotation = await _supplierApiService.GetQuotationByIdAsync(id);
+            if (quotation is null)
+                return NotFound("Supplier quotation not found.");
+
+            if (await _context.OfficerVerifications.AnyAsync(verification =>
+                    verification.SupplierQuotationId == id))
+            {
+                return Conflict("A decision already exists for this supplier quotation.");
+            }
+
+            return await SaveInitialDecisionAsync(
+                new OfficerVerification
+                {
+                    SupplyRequestId = quotation.SupplyRequestId,
+                    SupplierQuotationId = id,
+                    OfficerId = officerId,
+                    Status = request.Status,
+                    Remarks = request.Remarks?.Trim(),
+                    VerifiedAt = DateTime.UtcNow
+                });
+        }
+
+        private async Task<IActionResult> SaveInitialDecisionAsync(OfficerVerification verification)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                _context.OfficerVerifications.Add(verification);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return CreatedAtAction(nameof(GetById), new { id = verification.Id }, verification);
+            }
+            catch (DbUpdateException)
+            {
+                await transaction.RollbackAsync();
+                return Conflict("A decision already exists for this source record.");
+            }
+        }
+
+        private bool IsValidDecisionHistoryRequest()
+        {
+            var configuredSecret = _configuration["ApiSettings:InternalDecisionHistorySecret"];
+            var suppliedSecret = Request.Headers["X-Internal-Decision-History-Key"].ToString();
+
+            if (string.IsNullOrWhiteSpace(configuredSecret) ||
+                string.IsNullOrWhiteSpace(suppliedSecret))
+            {
+                return false;
+            }
+
+            return CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(configuredSecret),
+                Encoding.UTF8.GetBytes(suppliedSecret));
+        }
+
+        private bool IsValidInternalRequest()
+        {
+            var configuredSecret = _configuration["ApiSettings:InternalDecisionSecret"];
+            var suppliedSecret = Request.Headers["X-Internal-Api-Key"].ToString();
+
+            if (string.IsNullOrWhiteSpace(configuredSecret) ||
+                string.IsNullOrWhiteSpace(suppliedSecret))
+            {
+                return false;
+            }
+
+            return CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(configuredSecret),
+                Encoding.UTF8.GetBytes(suppliedSecret));
+        }
+
+        private bool TryGetInternalOfficerId(out string officerId)
+        {
+            officerId = Request.Headers["X-Internal-Officer-Id"].ToString().Trim();
+            return !string.IsNullOrWhiteSpace(officerId);
         }
 
         // PUT: api/OfficerVerifications/5/admin-change

@@ -1,0 +1,65 @@
+@model AgriConnect.Web.ViewModels.EmployeeAccountsViewModel
+
+@{
+    Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+    ViewData["Title"] = "Employee accounts";
+}
+
+<section class="employee-management-page">
+    <div class="container employee-management-container">
+        <div class="employee-management-heading">
+            <div>
+                <span class="eyebrow"><span class="eyebrow-dot"></span> Company administration</span>
+                <h1>Account management</h1>
+                <p>Search and manage Farmer, Supplier and Officer access.</p>
+            </div>
+            <div class="employee-management-actions">
+                <a class="btn btn-primary" asp-action="CreateOfficer">Create Officer</a>
+            </div>
+        </div>
+
+        @if (TempData["EmployeeAccountsMessage"] is string message)
+        {
+            <div class="alert alert-success" role="status">@message</div>
+        }
+        @if (TempData["EmployeeAccountsError"] is string error)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+
+        <form asp-action="Index" method="get" class="employee-search-form">
+            <label for="employeeSearch" class="form-label">Search accounts by name or email</label>
+            <div class="employee-search-controls">
+                <input id="employeeSearch" name="search" value="@Model.Search" class="form-control" type="search" placeholder="Search by name or email" />
+                <button class="btn btn-outline-success" type="submit">Search</button>
+                @if (!string.IsNullOrWhiteSpace(Model.Search))
+                {
+                    <a class="btn btn-link" asp-action="Index">Clear</a>
+                }
+            </div>
+        </form>
+
+        <div class="employee-account-grid">
+            <section class="employee-account-panel" aria-labelledby="farmers-heading">
+                <div class="employee-panel-heading">
+                    <div><span class="employee-role-label">Platform users</span><h2 id="farmers-heading">Farmers</h2></div>
+                </div>
+                <partial name="_EmployeeAccountTable" model="Model.Farmers" />
+            </section>
+            <section class="employee-account-panel" aria-labelledby="suppliers-heading">
+                <div class="employee-panel-heading">
+                    <div><span class="employee-role-label">Platform users</span><h2 id="suppliers-heading">Suppliers</h2></div>
+                </div>
+                <partial name="_EmployeeAccountTable" model="Model.Suppliers" />
+            </section>
+            <section class="employee-account-panel" aria-labelledby="officers-heading">
+                <div class="employee-panel-heading">
+                    <div><span class="employee-role-label">Company employees</span><h2 id="officers-heading">Officers</h2></div>
+                    <a asp-action="CreateOfficer">Add Officer <span aria-hidden="true">&rarr;</span></a>
+                </div>
+                <partial name="_EmployeeAccountTable" model="Model.Officers" />
+            </section>
+        </div>
+        <p class="employee-management-note">Search and status changes apply only to the selected role. Deactivation blocks Web sign-in and invalidates existing Identity sessions; it does not change Farmer or Supplier API records. Admin accounts are not managed here.</p>
+    </div>
+</section>
