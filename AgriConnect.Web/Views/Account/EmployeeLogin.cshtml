@@ -1,0 +1,56 @@
+@model AgriConnect.Web.ViewModels.LoginViewModel
+
+@{
+    Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+    ViewData["Title"] = "Employee sign in";
+}
+
+<section class="auth-section employee-auth-section">
+    <div class="container auth-container">
+        <div class="auth-card auth-card-login employee-auth-card">
+            <aside class="auth-aside employee-auth-aside" aria-label="AgriConnect employee portal">
+                <a class="auth-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M25.8 5.7C16.2 5.5 8.7 8.4 7 15c-1 4 1.1 7.3 4.7 8.2 6.7 1.8 12.9-5.8 14.1-17.5ZM8.1 26.4c3.4-6.2 7.6-10.4 13-13.6" /></svg></span>
+                    <span>AgriConnect</span>
+                </a>
+                <div class="auth-aside-copy">
+                    <span class="eyebrow auth-eyebrow"><span class="eyebrow-dot"></span> Company employee access</span>
+                    <h1>Welcome to your workspace.</h1>
+                    <p>Sign in with the employee account credentials issued to you by AgriConnect.</p>
+                </div>
+                <span class="auth-aside-footer">Secure access for authorized employees</span>
+            </aside>
+            <div class="auth-form-panel">
+                <div class="auth-form-heading">
+                    <span class="eyebrow"><span class="eyebrow-dot"></span> Employee sign in</span>
+                    <h2>Continue to AgriConnect</h2>
+                    <p>Enter your company-issued email and password.</p>
+                </div>
+                <form asp-controller="Account" asp-action="EmployeeLogin" method="post" class="auth-form">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="validation-summary" role="alert" aria-live="polite"></div>
+                    <div class="auth-field">
+                        <label asp-for="Email" class="form-label">Work email</label>
+                        <input asp-for="Email" class="form-control" type="email" autocomplete="username" placeholder="name@company.com" autofocus />
+                        <span asp-validation-for="Email" class="field-validation-message"></span>
+                    </div>
+                    <div class="auth-field">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="Enter your password" />
+                        <span asp-validation-for="Password" class="field-validation-message"></span>
+                    </div>
+                    <div class="form-check auth-remember">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label">Keep me signed in</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-submit">Sign in to employee workspace <span aria-hidden="true">&rarr;</span></button>
+                </form>
+                <p class="auth-security-note">Employee access is limited to authorized Officers and Admins.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

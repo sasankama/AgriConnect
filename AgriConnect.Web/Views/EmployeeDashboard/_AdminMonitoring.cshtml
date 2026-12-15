@@ -1,0 +1,147 @@
+@model AgriConnect.Web.ViewModels.EmployeeDashboardViewModel
+@using AgriConnect.Web.Services
+
+<div id="AccountOverview" class="employee-workspace-section">
+    <div class="workspace-section-heading"><div><h2>Account overview</h2><p>Role totals are read from ASP.NET Core Identity. Temporarily locked accounts are included in inactive totals.</p></div></div>
+    <div class="table-responsive dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Farmer, Supplier and Officer account totals</caption>
+            <thead><tr><th>Role</th><th>Total</th><th>Active</th><th>Inactive</th><th>Temporarily locked</th></tr></thead>
+            <tbody>
+            @foreach (var account in Model.AccountOverview)
+            {
+                <tr><th scope="row">@account.Role</th><td>@account.Total</td><td>@account.Active</td><td>@account.Inactive</td><td>@account.TemporarilyLocked</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="AdminSupplyRequests" class="employee-workspace-section">
+    <div class="workspace-section-heading"><div><h2>Farmer supply requests</h2><p>Request details returned by the Farmer API.</p></div></div>
+    @if (Model.AdminSupplyRequests.State == ApiReadState.Success)
+    {
+        <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Farmer supply requests</caption><thead><tr><th>Request</th><th>Farmer ID</th><th>Item</th><th>Quantity</th><th>Delivery location</th><th>Preferred date</th><th>Submitted</th></tr></thead><tbody>
+        @foreach (var request in Model.AdminSupplyRequests.Items)
+        {
+            <tr><td>#@request.Id</td><td>@request.FarmerId</td><td>@request.ItemName</td><td>@request.Quantity</td><td>@request.DeliveryLocation</td><td>@request.PreferredDate.ToLocalTime().ToString("d")</td><td>@request.CreatedAt.ToLocalTime().ToString("g")</td></tr>
+        }
+        </tbody></table></div>
+    }
+    else
+    {
+        <div class="dashboard-empty-panel"><strong>@(Model.AdminSupplyRequests.State == ApiReadState.Empty ? "No supply requests returned" : "Supply request data unavailable")</strong><p>@Model.AdminSupplyRequests.Message</p></div>
+    }
+</div>
+
+<div id="AdminSupplierQuotations" class="employee-workspace-section">
+    <div class="workspace-section-heading"><div><h2>Supplier quotations</h2><p>Quotation data is joined to farmer requests and Officer decisions by their existing IDs.</p></div></div>
+    @if (!string.IsNullOrWhiteSpace(Model.QuotationRequestDataNotice))
+    {
+        <div class="alert alert-warning" role="status">Related request details unavailable: @Model.QuotationRequestDataNotice</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.QuotationDecisionDataNotice))
+    {
+        <div class="alert alert-warning" role="status">Officer decision details unavailable: @Model.QuotationDecisionDataNotice</div>
+    }
+    @if (Model.AdminSupplierQuotations.State == ApiReadState.Success)
+    {
+        <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Supplier quotations</caption><thead><tr><th>Quotation</th><th>Supplier ID</th><th>Product</th><th>Related request</th><th>Quantity</th><th>Unit price</th><th>Total price</th><th>Quotation status</th><th>Officer decision</th></tr></thead><tbody>
+        @foreach (var row in Model.AdminSupplierQuotations.Items)
+        {
+            <tr>
+                <td>#@row.Quotation.Id</td><td>@row.Quotation.SupplierId</td><td>@row.Quotation.ProductName</td>
+                <td>@if (row.RelatedRequest is null) { <span>Request #@row.Quotation.SupplyRequestId (details unavailable)</span> } else { <span>#@row.RelatedRequest.Id — @row.RelatedRequest.ItemName</span> }</td>
+                <td>@row.Quotation.Quantity</td><td>@row.Quotation.UnitPrice.ToString("C")</td><td>@row.Quotation.TotalPrice.ToString("C")</td>
+                <td><span class="status-badge">@row.Quotation.Status</span></td>
+                <td>@if (row.OfficerDecision is null) { <span>Not recorded</span> } else { <span class="status-badge">@row.OfficerDecision.Status</span><small class="table-subtext">@(row.OfficerDecision.VerifiedAt?.ToLocalTime().ToString("g") ?? "Date unavailable")</small> }</td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+    else
+    {
+        <div class="dashboard-empty-panel"><strong>@(Model.AdminSupplierQuotations.State == ApiReadState.Empty ? "No supplier quotations returned" : "Supplier quotation data unavailable")</strong><p>@Model.AdminSupplierQuotations.Message</p></div>
+    }
+</div>
+
+<div id="AdminOrders" class="employee-workspace-section">
+    <div class="workspace-section-heading"><div><h2>Confirmed orders and deliveries</h2><p>Orders are joined to quotations and delivery updates using quotation IDs.</p></div></div>
+    @if (!string.IsNullOrWhiteSpace(Model.OrderQuotationDataNotice))
+    {
+        <div class="alert alert-warning" role="status">Related quotation details unavailable: @Model.OrderQuotationDataNotice</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.OrderDeliveryDataNotice))
+    {
+        <div class="alert alert-warning" role="status">Delivery details unavailable: @Model.OrderDeliveryDataNotice</div>
+    }
+    @if (Model.AdminOrders.State == ApiReadState.Success)
+    {
+        <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Confirmed orders and delivery status</caption><thead><tr><th>Order</th><th>Farmer ID</th><th>Quotation / request</th><th>Confirmed</th><th>Order status</th><th>Latest delivery</th><th>Delivery updated</th><th>Delivery remarks</th></tr></thead><tbody>
+        @foreach (var row in Model.AdminOrders.Items)
+        {
+            <tr>
+                <td>#@row.Order.Id</td><td>@row.Order.FarmerId</td>
+                <td>@if (row.RelatedQuotation is null) { <span>Quotation #@row.Order.SupplierQuotationId (details unavailable)</span> } else { <span>Quotation #@row.RelatedQuotation.Id — @row.RelatedQuotation.ProductName</span><small class="table-subtext">@(row.RelatedRequest is null ? "Related request details unavailable" : $"Request #{row.RelatedRequest.Id}: {row.RelatedRequest.ItemName}")</small> }</td>
+                <td>@row.Order.ConfirmedAt.ToLocalTime().ToString("g")</td><td><span class="status-badge">@row.Order.Status</span></td>
+                <td>@(row.LatestDelivery?.Status ?? "No delivery update")</td><td>@(row.LatestDelivery?.UpdatedAt.ToLocalTime().ToString("g") ?? "—")</td><td>@(row.LatestDelivery?.Remarks ?? "—")</td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+    else
+    {
+        <div class="dashboard-empty-panel"><strong>@(Model.AdminOrders.State == ApiReadState.Empty ? "No confirmed orders returned" : "Order data unavailable")</strong><p>@Model.AdminOrders.Message</p></div>
+    }
+</div>
+
+<div id="AdminOfficerActivity" class="employee-workspace-section">
+    <div class="workspace-section-heading"><div><h2>Officer verification activity</h2><p>Officer decisions are joined to source records by their existing request and quotation IDs.</p></div></div>
+    @if (!string.IsNullOrWhiteSpace(Model.OfficerRequestDataNotice))
+    {
+        <div class="alert alert-warning" role="status">Related request details unavailable: @Model.OfficerRequestDataNotice</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.OfficerQuotationDataNotice))
+    {
+        <div class="alert alert-warning" role="status">Related quotation details unavailable: @Model.OfficerQuotationDataNotice</div>
+    }
+    @if (Model.AdminOfficerActivity.State == ApiReadState.Success)
+    {
+        <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Officer verification activity</caption><thead><tr><th>Verification</th><th>Source record</th><th>Officer ID</th><th>Decision</th><th>Remarks</th><th>Decision date</th></tr></thead><tbody>
+        @foreach (var row in Model.AdminOfficerActivity.Items)
+        {
+            <tr>
+                <td>#@row.Verification.Id</td>
+                <td>@if (row.Verification.SupplierQuotationId.HasValue) { <span>Quotation #@row.Verification.SupplierQuotationId</span><small class="table-subtext">@(row.RelatedQuotation is null ? "Quotation details unavailable" : row.RelatedQuotation.ProductName)</small> } else { <span>Supply request #@row.Verification.SupplyRequestId</span> }<small class="table-subtext">@(row.RelatedRequest is null ? "Request details unavailable" : row.RelatedRequest.ItemName)</small></td>
+                <td>@row.Verification.OfficerId</td><td><span class="status-badge">@row.Verification.Status</span></td><td>@(row.Verification.Remarks ?? "—")</td><td>@(row.Verification.VerifiedAt?.ToLocalTime().ToString("g") ?? "—")</td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+    else
+    {
+        <div class="dashboard-empty-panel"><strong>@(Model.AdminOfficerActivity.State == ApiReadState.Empty ? "No Officer verification activity returned" : "Officer activity data unavailable")</strong><p>@Model.AdminOfficerActivity.Message</p></div>
+    }
+</div>
+
+<div id="AdminDecisionHistory" class="employee-workspace-section">
+    <div class="workspace-section-heading"><div><h2>Officer decision history</h2><p>Read-only record of Admin changes to finalized Officer decisions.</p></div></div>
+    @if (Model.OfficerDecisionHistory.State == ApiReadState.Success)
+    {
+        <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Officer decision history</caption><thead><tr><th>Verification</th><th>Previous decision</th><th>New decision</th><th>Previous quotation</th><th>New quotation</th><th>Admin ID</th><th>Change reason</th><th>Previous remarks</th><th>New remarks</th><th>Changed</th></tr></thead><tbody>
+        @foreach (var entry in Model.OfficerDecisionHistory.Items)
+        {
+            <tr>
+                <td>#@entry.OfficerVerificationId</td><td>@entry.PreviousStatus</td><td>@entry.NewStatus</td>
+                <td>@(entry.PreviousSupplierQuotationId?.ToString() ?? "—")</td><td>@(entry.NewSupplierQuotationId?.ToString() ?? "—")</td>
+                <td>@entry.ChangedByAdminId</td><td>@entry.ChangeReason</td><td>@(entry.PreviousRemarks ?? "—")</td><td>@(entry.NewRemarks ?? "—")</td>
+                <td>@entry.ChangedAt.ToLocalTime().ToString("g")</td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+    else
+    {
+        <div class="dashboard-empty-panel"><strong>@(Model.OfficerDecisionHistory.State == ApiReadState.Empty ? "No Officer decision history returned" : "Officer decision history unavailable")</strong><p>@Model.OfficerDecisionHistory.Message</p></div>
+    }
+</div>

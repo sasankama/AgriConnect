@@ -1,0 +1,25 @@
+@model AgriConnect.Web.ViewModels.ConfirmOrderFormViewModel
+
+@if (Model.ApprovedQuotations.Count == 0)
+{
+    <div class="dashboard-empty-panel"><strong>No approved quotations to confirm</strong><p>An Officer-approved supplier quotation for one of your requests is required before an order can be confirmed.</p></div>
+}
+else
+{
+    <form asp-controller="Dashboard" asp-action="CreateOrderConfirmation" method="post" class="dashboard-form">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="SupplierQuotationId" class="form-label">Approved quotation</label>
+            <select asp-for="SupplierQuotationId" class="form-select">
+                <option value="0">Select an approved quotation</option>
+                @foreach (var offer in Model.ApprovedQuotations)
+                {
+                    <option value="@offer.Quotation.Id">#@offer.Quotation.Id — @offer.Quotation.ProductName from @offer.Quotation.SupplierId — @offer.Quotation.Quantity.ToString("N2") at @offer.Quotation.TotalPrice.ToString("N2")</option>
+                }
+            </select>
+            <span asp-validation-for="SupplierQuotationId" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Confirm selected order</button>
+    </form>
+}

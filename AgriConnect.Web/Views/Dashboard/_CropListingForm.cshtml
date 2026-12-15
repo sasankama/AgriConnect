@@ -1,0 +1,29 @@
+@model AgriConnect.Web.ViewModels.CropListingFormViewModel
+
+<form asp-controller="Dashboard" asp-action="CreateCropListing" method="post" class="dashboard-form">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="CropName" class="form-label">Crop name</label>
+            <input asp-for="CropName" class="form-control" maxlength="100" />
+            <span asp-validation-for="CropName" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="QuantityKg" class="form-label">Quantity (kg)</label>
+            <input asp-for="QuantityKg" class="form-control" type="number" min="0.01" step="0.01" />
+            <span asp-validation-for="QuantityKg" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="PricePerKg" class="form-label">Price per kg</label>
+            <input asp-for="PricePerKg" class="form-control" type="number" min="0.01" step="0.01" />
+            <span asp-validation-for="PricePerKg" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Description" class="form-label">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="3" maxlength="500"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary mt-3">Publish crop listing</button>
+</form>

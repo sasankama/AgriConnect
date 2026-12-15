@@ -1,0 +1,245 @@
+@model AgriConnect.Web.ViewModels.EmployeeDashboardViewModel
+
+@{
+    Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+    ViewData["Title"] = Model.PageTitle;
+}
+
+<div class="employee-dashboard-page">
+    <div class="container employee-dashboard-container">
+        <header class="employee-dashboard-header">
+            <div>
+                <span class="employee-dashboard-context">AgriConnect employee portal</span>
+                <h1>@Model.PageTitle</h1>
+                <p>@Model.PageDescription</p>
+            </div>
+            <div class="employee-dashboard-user">
+                <span aria-hidden="true">@Model.RoleName.Substring(0, 1)</span>
+                <div><strong>@Model.RoleName</strong><small>@User.Identity?.Name</small></div>
+            </div>
+        </header>
+
+        <div class="employee-dashboard-layout">
+            <aside class="employee-dashboard-sidebar" aria-label="@Model.RoleName employee navigation">
+                <div class="sidebar-label">Employee workspace</div>
+                <nav class="dashboard-nav">
+                    @foreach (var item in Model.Navigation)
+                    {
+                        if (!string.IsNullOrWhiteSpace(item.Controller))
+                        {
+                            <a class="dashboard-nav-link" asp-controller="@item.Controller" asp-action="@item.Action">
+                                <span class="dashboard-nav-icon" aria-hidden="true"></span>
+                                <span>@item.Title</span>
+                                <span class="dashboard-nav-arrow" aria-hidden="true">&rsaquo;</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <a class="dashboard-nav-link @(item.Section == Model.CurrentSection ? "active" : string.Empty)" href="#@item.Section">
+                                <span class="dashboard-nav-icon" aria-hidden="true"></span>
+                                <span>@item.Title</span>
+                                <span class="dashboard-nav-arrow" aria-hidden="true">&rsaquo;</span>
+                            </a>
+                        }
+                    }
+                </nav>
+            </aside>
+
+            <section class="employee-dashboard-content" aria-label="Employee dashboard content">
+                <div class="dashboard-welcome">
+                    <div>
+                        <span class="eyebrow"><span class="eyebrow-dot"></span> @Model.RoleName workspace</span>
+                        <h2>Welcome to your employee workspace</h2>
+                        <p>Role-specific records and functions for your authorized employee access.</p>
+                    </div>
+                </div>
+
+                @if (TempData["OfficerDecisionMessage"] is string decisionMessage)
+                {
+                    <div class="alert alert-success" role="status">@decisionMessage</div>
+                }
+                @if (TempData["OfficerDecisionError"] is string decisionError)
+                {
+                    <div class="alert alert-danger" role="alert">@decisionError</div>
+                }
+                @if (TempData["AdminReviewMessage"] is string adminReviewMessage)
+                {
+                    <div class="alert alert-success" role="status">@adminReviewMessage</div>
+                }
+                @if (TempData["AdminReviewError"] is string adminReviewError)
+                {
+                    <div class="alert alert-danger" role="alert">@adminReviewError</div>
+                }
+
+                @if (Model.Metrics.Count > 0)
+                {
+                    <div class="row g-3 dashboard-metrics">
+                        @foreach (var metric in Model.Metrics)
+                        {
+                            @await Html.PartialAsync("~/Views/Dashboard/_MetricCard.cshtml", metric)
+                        }
+                    </div>
+                }
+
+                @if (Model.RoleName == "Officer")
+                {
+                    <div id="Verifications" class="employee-workspace-section">
+                        <div class="workspace-section-heading"><div><h2>Officer verifications</h2><p>Verification records returned by the Officer API.</p></div></div>
+                        @if (Model.OfficerVerifications.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Officer verification records</caption><thead><tr><th>Verification</th><th>Supply request</th><th>Officer ID</th><th>Status</th><th>Remarks</th></tr></thead><tbody>@foreach (var item in Model.OfficerVerifications.Items) { <tr><td><strong>#@item.Id</strong></td><td>#@item.SupplyRequestId</td><td>@item.OfficerId</td><td><span class="status-badge">@item.Status</span></td><td>@(item.Remarks ?? "—")</td></tr> }</tbody></table></div>
+                        }
+                        else
+                        {
+                            <div class="dashboard-empty-panel"><strong>@(Model.OfficerVerifications.State == AgriConnect.Web.Services.ApiReadState.Empty ? "No verifications returned" : "Verifications unavailable")</strong><p>@Model.OfficerVerifications.Message</p></div>
+                        }
+                    </div>
+                    <div id="FarmerRequests" class="employee-workspace-section">
+                        <div class="workspace-section-heading"><div><h2>Farmer supply requests</h2><p>Review pending requests and existing decisions.</p></div></div>
+                        @if (Model.PendingFarmerRequests.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Pending farmer supply requests</caption><thead><tr><th>Request</th><th>Farmer ID</th><th>Item</th><th>Quantity</th><th>Location</th><th>Decision</th></tr></thead><tbody>
+                            @foreach (var item in Model.PendingFarmerRequests.Items)
+                            {
+                                <tr><td><strong>#@item.Id</strong></td><td>@item.FarmerId</td><td>@item.ItemName</td><td>@item.Quantity</td><td>@item.DeliveryLocation</td><td>
+                                    <form asp-controller="EmployeeDashboard" asp-action="DecideSupplyRequest" asp-route-id="@item.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <select name="Status" class="form-select form-select-sm mb-1" required><option value="">Select</option><option value="Approved">Approve</option><option value="Rejected">Reject</option></select>
+                                        <input name="Remarks" class="form-control form-control-sm mb-1" maxlength="500" placeholder="Remarks" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    </form>
+                                </td></tr>
+                            }
+                            </tbody></table></div>
+                        }
+                        else
+                        {
+                            <div class="dashboard-empty-panel"><strong>No pending farmer supply requests</strong><p>@(Model.PendingFarmerRequests.Message == "" ? "All returned farmer requests have a decision or no records were returned." : Model.PendingFarmerRequests.Message)</p></div>
+                        }
+
+                        <div class="workspace-section-heading mt-4"><div><h3>Approved</h3></div></div>
+                        @if (Model.ApprovedFarmerDecisions.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><thead><tr><th>Verification</th><th>Request</th><th>Remarks</th><th>Verified</th></tr></thead><tbody>@foreach (var item in Model.ApprovedFarmerDecisions.Items) { <tr><td>#@item.Id</td><td>#@item.SupplyRequestId</td><td>@(item.Remarks ?? "—")</td><td>@(item.VerifiedAt?.ToLocalTime().ToString("g") ?? "—")</td></tr> }</tbody></table></div>
+                        }
+                        else
+                        {
+                            <p class="table-subtext">No approved farmer decisions.</p>
+                        }
+
+                        <div class="workspace-section-heading mt-3"><div><h3>Rejected</h3></div></div>
+                        @if (Model.RejectedFarmerDecisions.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><thead><tr><th>Verification</th><th>Request</th><th>Remarks</th><th>Verified</th></tr></thead><tbody>@foreach (var item in Model.RejectedFarmerDecisions.Items) { <tr><td>#@item.Id</td><td>#@item.SupplyRequestId</td><td>@(item.Remarks ?? "—")</td><td>@(item.VerifiedAt?.ToLocalTime().ToString("g") ?? "—")</td></tr> }</tbody></table></div>
+                        }
+                        else
+                        {
+                            <p class="table-subtext">No rejected farmer decisions.</p>
+                        }
+                    </div>
+                    <div id="SupplierQuotations" class="employee-workspace-section">
+                        <div class="workspace-section-heading"><div><h2>Supplier quotations</h2><p>Review pending quotations and existing decisions.</p></div></div>
+                        @if (Model.PendingSupplierQuotations.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Pending supplier quotations</caption><thead><tr><th>Quotation</th><th>Supplier ID</th><th>Request</th><th>Product</th><th>Quantity</th><th>Total</th><th>Decision</th></tr></thead><tbody>
+                            @foreach (var item in Model.PendingSupplierQuotations.Items)
+                            {
+                                <tr><td><strong>#@item.Id</strong></td><td>@item.SupplierId</td><td>#@item.SupplyRequestId</td><td>@item.ProductName</td><td>@item.Quantity.ToString("N2")</td><td>@item.TotalPrice.ToString("N2")</td><td>
+                                    <form asp-controller="EmployeeDashboard" asp-action="DecideSupplierQuotation" asp-route-id="@item.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <select name="Status" class="form-select form-select-sm mb-1" required><option value="">Select</option><option value="Approved">Approve</option><option value="Rejected">Reject</option></select>
+                                        <input name="Remarks" class="form-control form-control-sm mb-1" maxlength="500" placeholder="Remarks" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    </form>
+                                </td></tr>
+                            }
+                            </tbody></table></div>
+                        }
+                        else
+                        {
+                            <div class="dashboard-empty-panel"><strong>No pending supplier quotations</strong><p>@(Model.PendingSupplierQuotations.Message == "" ? "All returned quotations have a decision or no records were returned." : Model.PendingSupplierQuotations.Message)</p></div>
+                        }
+
+                        <div class="workspace-section-heading mt-4"><div><h3>Approved</h3></div></div>
+                        @if (Model.ApprovedSupplierDecisions.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><thead><tr><th>Verification</th><th>Quotation</th><th>Remarks</th><th>Verified</th></tr></thead><tbody>@foreach (var item in Model.ApprovedSupplierDecisions.Items) { <tr><td>#@item.Id</td><td>#@item.SupplierQuotationId</td><td>@(item.Remarks ?? "—")</td><td>@(item.VerifiedAt?.ToLocalTime().ToString("g") ?? "—")</td></tr> }</tbody></table></div>
+                        }
+                        else
+                        {
+                            <p class="table-subtext">No approved supplier decisions.</p>
+                        }
+
+                        <div class="workspace-section-heading mt-3"><div><h3>Rejected</h3></div></div>
+                        @if (Model.RejectedSupplierDecisions.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><thead><tr><th>Verification</th><th>Quotation</th><th>Remarks</th><th>Verified</th></tr></thead><tbody>@foreach (var item in Model.RejectedSupplierDecisions.Items) { <tr><td>#@item.Id</td><td>#@item.SupplierQuotationId</td><td>@(item.Remarks ?? "—")</td><td>@(item.VerifiedAt?.ToLocalTime().ToString("g") ?? "—")</td></tr> }</tbody></table></div>
+                        }
+                        else
+                        {
+                            <p class="table-subtext">No rejected supplier decisions.</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    @await Html.PartialAsync("_AdminMonitoring", Model)
+                    <div id="DecisionChangeRequests" class="employee-workspace-section">
+                        <div class="workspace-section-heading"><div><h2>Decision change requests</h2><p>Request records returned by the Admin API.</p></div></div>
+                        @if (Model.DecisionChangeRequests.State == AgriConnect.Web.Services.ApiReadState.Success)
+                        {
+                            <div class="table-responsive dashboard-table-wrap"><table class="table dashboard-table"><caption class="visually-hidden">Decision change requests</caption><thead><tr><th>Request</th><th>Officer ID</th><th>Requested status</th><th>Reason</th><th>Admin status</th><th>Submitted</th><th>Review</th></tr></thead><tbody>
+                            @foreach (var item in Model.DecisionChangeRequests.Items)
+                            {
+                                <tr>
+                                    <td><strong>#@item.Id</strong><small class="table-subtext">Verification #@item.OfficerVerificationId</small></td>
+                                    <td>@item.OfficerId</td>
+                                    <td><span class="status-badge">@item.RequestedStatus</span></td>
+                                    <td>@item.Reason</td>
+                                    <td><span class="status-badge">@item.AdminStatus</span></td>
+                                    <td>@item.CreatedAt.ToLocalTime().ToString("g")</td>
+                                    <td>
+                                        @if (item.AdminStatus == "Pending")
+                                        {
+                                            <form asp-controller="EmployeeDashboard" asp-action="ReviewDecisionChangeRequest" asp-route-id="@item.Id" method="post" class="mb-2">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="Status" value="Approved" />
+                                                <label class="visually-hidden" for="approve-remarks-@item.Id">Approval remarks for request @item.Id</label>
+                                                <textarea id="approve-remarks-@item.Id" name="Remarks" class="form-control form-control-sm mb-1" maxlength="500" rows="2" placeholder="Approval remarks (optional)"></textarea>
+                                                <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                            </form>
+                                            <form asp-controller="EmployeeDashboard" asp-action="ReviewDecisionChangeRequest" asp-route-id="@item.Id" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="Status" value="Rejected" />
+                                                <label class="visually-hidden" for="reject-remarks-@item.Id">Rejection remarks for request @item.Id</label>
+                                                <textarea id="reject-remarks-@item.Id" name="Remarks" class="form-control form-control-sm mb-1" maxlength="500" rows="2" placeholder="Rejection remarks (optional)"></textarea>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span>@(item.ReviewedBy ?? "Reviewed")</span>
+                                            @if (!string.IsNullOrWhiteSpace(item.AdminRemarks))
+                                            {
+                                                <small class="table-subtext">@item.AdminRemarks</small>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody></table></div>
+                        }
+                        else
+                        {
+                            <div class="dashboard-empty-panel"><strong>@(Model.DecisionChangeRequests.State == AgriConnect.Web.Services.ApiReadState.Empty ? "No decision change requests returned" : "Decision change requests unavailable")</strong><p>@Model.DecisionChangeRequests.Message</p></div>
+                        }
+                    </div>
+                    <div class="employee-workspace-section">
+                        <div class="workspace-section-heading"><div><h2>Employee management</h2><p>Create and manage company-issued Officer accounts.</p></div></div>
+                        <a class="btn btn-primary" asp-controller="EmployeeAccounts" asp-action="Index">Open Employee Management</a>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+</div>

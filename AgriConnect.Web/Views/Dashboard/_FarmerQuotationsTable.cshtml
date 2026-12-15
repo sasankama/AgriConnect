@@ -1,0 +1,35 @@
+@model AgriConnect.Web.ViewModels.ApiDataSectionViewModel<AgriConnect.Web.ViewModels.FarmerQuotationDashboardItem>
+
+@if (Model.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">Offers are shown only when their supply request belongs to your account. Currency is not specified by the Supplier API.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Supplier quotations for your supply requests</caption>
+            <thead><tr><th scope="col">Supplier</th><th scope="col">Request / product</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Total</th><th scope="col">Delivery location</th><th scope="col">Preferred date</th><th scope="col">Decision</th></tr></thead>
+            <tbody>
+                @foreach (var offer in Model.Items)
+                {
+                    <tr>
+                        <td>@offer.Quotation.SupplierId</td>
+                        <td><strong>@offer.Quotation.ProductName</strong><small class="table-subtext">Request #@offer.Request.Id</small></td>
+                        <td>@offer.Quotation.Quantity.ToString("N2")</td>
+                        <td>@offer.Quotation.UnitPrice.ToString("N2")</td>
+                        <td>@offer.Quotation.TotalPrice.ToString("N2")</td>
+                        <td>@offer.Request.DeliveryLocation</td>
+                        <td>@offer.Request.PreferredDate.ToLocalTime().ToString("d")</td>
+                        <td><span class="status-badge">@offer.DecisionStatus</span>@if (!string.IsNullOrWhiteSpace(offer.DecisionRemarks)) { <small class="table-subtext">@offer.DecisionRemarks</small> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><strong>No matching supplier quotations</strong><p>Quotations will appear here when suppliers respond to your requests.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><div><strong>Supplier quotations are unavailable</strong><p>@Model.Message</p></div></div>
+}

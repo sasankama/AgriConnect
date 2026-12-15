@@ -1,0 +1,36 @@
+@model AgriConnect.Web.ViewModels.DashboardViewModel
+
+@if (Model.FarmerOrders.State == AgriConnect.Web.Services.ApiReadState.Success)
+{
+    <div class="dashboard-data-notice" role="note">Delivery updates appear when suppliers have recorded them. The Supplier API does not provide a delivery location; the request's delivery location is shown where its quotation is available.</div>
+    <div class="dashboard-table-wrap">
+        <table class="table dashboard-table">
+            <caption class="visually-hidden">Your confirmed orders and available delivery updates</caption>
+            <thead><tr><th scope="col">Order</th><th scope="col">Quotation</th><th scope="col">Supplier / product</th><th scope="col">Quantity / total</th><th scope="col">Delivery location</th><th scope="col">Confirmed</th><th scope="col">Order status</th><th scope="col">Delivery status</th><th scope="col">Updated / remarks</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model.FarmerOrders.Items)
+                {
+                    <tr>
+                        <td><strong>#@item.Order.Id</strong></td>
+                        <td>@item.Order.SupplierQuotationId</td>
+                        <td>@(item.Quotation?.SupplierId ?? "—")<small class="table-subtext">@(item.Quotation?.ProductName ?? "Quotation details unavailable")</small></td>
+                        <td>@(item.Quotation is null ? "—" : $"{item.Quotation.Quantity:N2} / {item.Quotation.TotalPrice:N2}")</td>
+                        <td>@(item.SupplyRequest?.DeliveryLocation ?? "—")<small class="table-subtext">@(item.SupplyRequest?.PreferredDate.ToLocalTime().ToString("d") ?? "")</small></td>
+                        <td>@item.Order.ConfirmedAt.ToLocalTime().ToString("g")</td>
+                        <td><span class="status-badge">@item.Order.Status</span></td>
+                        <td><span class="status-badge">@(item.DeliveryDataAvailable ? item.DeliveryStatus?.Status ?? "No update recorded" : "Unavailable")</span></td>
+                        <td>@(item.DeliveryStatus?.UpdatedAt.ToLocalTime().ToString("g") ?? "—")<small class="table-subtext">@(item.DeliveryStatus?.Remarks ?? string.Empty)</small></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (Model.FarmerOrders.State == AgriConnect.Web.Services.ApiReadState.Empty)
+{
+    <div class="dashboard-empty-panel"><strong>No confirmed orders yet</strong><p>Orders you confirm will appear here with any delivery updates the Supplier API provides.</p></div>
+}
+else
+{
+    <div class="dashboard-state dashboard-state-unavailable" role="status"><div><strong>Your orders are unavailable</strong><p>@Model.FarmerOrders.Message</p></div></div>
+}

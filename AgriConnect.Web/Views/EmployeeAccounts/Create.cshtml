@@ -1,0 +1,52 @@
+@model AgriConnect.Web.ViewModels.CreateEmployeeAccountViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+
+@{
+    Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+    var role = ViewData["EmployeeRole"] as string ?? "Officer";
+    ViewData["Title"] = $"Create {role} account";
+}
+
+<section class="employee-management-page">
+    <div class="container employee-form-container">
+        <a class="employee-back-link" asp-action="Index">&larr; Employee accounts</a>
+        <div class="employee-form-card">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> Company-issued Officer access</span>
+            <h1>Create Officer account</h1>
+            <p class="employee-form-intro">AgriConnect will create this account with the Officer role and email the employee a temporary password. The employee must change it at first sign-in.</p>
+
+            <form asp-action="CreateOfficer" method="post" class="employee-create-form">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="validation-summary" role="alert" aria-live="polite"></div>
+                <div class="auth-field">
+                    <label asp-for="FullName" class="form-label">Employee name</label>
+                    <input asp-for="FullName" class="form-control" autocomplete="name" autofocus />
+                    <span asp-validation-for="FullName" class="field-validation-message"></span>
+                </div>
+                <div class="auth-field">
+                    <label asp-for="Email" class="form-label">Employee email</label>
+                    <input asp-for="Email" class="form-control" type="email" autocomplete="email" />
+                    <span asp-validation-for="Email" class="field-validation-message"></span>
+                </div>
+                @if (HostEnvironment.IsDevelopment())
+                {
+                    <div class="auth-field">
+                        <label asp-for="TemporaryPassword" class="form-label">Development temporary password</label>
+                        <input asp-for="TemporaryPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="TemporaryPassword" class="field-validation-message"></span>
+                        <span class="form-hint">Development only. Email delivery is bypassed and the account will require a password change at first sign-in.</span>
+                    </div>
+                }
+                <div class="employee-credential-notice" role="note">@(HostEnvironment.IsDevelopment() ? "Development mode: no email will be sent. The password is handled only through ASP.NET Core Identity." : "Temporary passwords are randomly generated on the server and are not displayed in the browser or written to application logs. Secure SMTP delivery must be configured.")</div>
+                <div class="employee-form-actions">
+                    <button type="submit" class="btn btn-primary">@(HostEnvironment.IsDevelopment() ? "Create test Officer account" : "Create and email credentials")</button>
+                    <a class="btn btn-link" asp-action="Index">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

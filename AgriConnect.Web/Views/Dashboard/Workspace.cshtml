@@ -24,8 +24,8 @@
                 <nav class="dashboard-nav">
                     @foreach (var item in Model.Navigation)
                     {
-                        <a class="dashboard-nav-link @(Model.CurrentAction == item.Action ? "active" : string.Empty)"
-                           asp-controller="Dashboard" asp-action="@item.Action" aria-current="@(Model.CurrentAction == item.Action ? "page" : null)">
+                        <a class="dashboard-nav-link @(Model.CurrentAction == item.Action && item.Controller == "Dashboard" ? "active" : string.Empty)"
+                           asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(Model.CurrentAction == item.Action && item.Controller == "Dashboard" ? "page" : null)">
                             <span class="dashboard-nav-icon" aria-hidden="true"></span>
                             <span>@item.Title</span>
                             <span class="dashboard-nav-arrow" aria-hidden="true">&rsaquo;</span>
@@ -43,6 +43,10 @@
                     <span class="dashboard-loading-spinner" aria-hidden="true"></span>
                     <span>Loading the selected workspace section…</span>
                 </div>
+                @if (TempData["DashboardSuccess"] is string successMessage)
+                {
+                    <div class="alert alert-success" role="status">@successMessage</div>
+                }
                 @if (Model.IsOverview)
                 {
                     <div class="dashboard-welcome">
@@ -75,10 +79,10 @@
                     </div>
 
                     <div class="row g-3 workspace-modules">
-                        @foreach (var item in Model.Navigation.Where(item => item.Action != Model.CurrentAction))
+                        @foreach (var item in Model.Navigation.Where(item => item.Controller == "Dashboard" && item.Action != Model.CurrentAction))
                         {
                             <div class="col-md-6">
-                                <a class="workspace-module-card" asp-controller="Dashboard" asp-action="@item.Action">
+                                <a class="workspace-module-card" asp-controller="@item.Controller" asp-action="@item.Action">
                                     <span class="module-card-icon" aria-hidden="true"><span class="dashboard-nav-icon"></span></span>
                                     <span class="module-card-copy"><strong>@item.Title</strong><small>@item.Description</small></span>
                                     <span class="module-card-arrow" aria-hidden="true">&rarr;</span>
@@ -105,27 +109,56 @@
                     }
                     else if (Model.CurrentAction == "AddCropListing")
                     {
-                        <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Read-only integration</strong><p>Crop listing creation is a write operation and is not enabled in this phase.</p></div></div>
+                        @await Html.PartialAsync("_CropListingForm", Model.CropListingForm!)
                     }
                     else if (Model.CurrentAction == "AddInventory")
                     {
-                        <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>Read-only integration</strong><p>Inventory creation is a write operation and is not enabled in this phase.</p></div></div>
+                        @await Html.PartialAsync("_SupplierInventoryForm", Model.SupplierInventoryForm!)
+                        @await Html.PartialAsync("_SupplierInventoryTable", Model)
                     }
                     else if (Model.CurrentAction == "OfficerChangeRequests")
                     {
                         <div class="dashboard-state dashboard-state-unavailable" role="status"><span class="state-icon" aria-hidden="true">&#8635;</span><div><strong>No read endpoint is available</strong><p>The Officer API exposes an admin-change write route, but no read endpoint for admin change request records.</p></div></div>
                     }
-                    else if (Model.CurrentAction == "CropListings" || Model.CurrentAction == "FarmerCropListings")
+                    else if (Model.CurrentAction == "CropListings")
+                    {
+                        @await Html.PartialAsync("_FarmerCropListingsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "FarmerCropListings")
                     {
                         @await Html.PartialAsync("_CropListingsTable", Model)
                     }
-                    else if (Model.CurrentAction == "AvailableProducts")
+                    else if (Model.CurrentAction == "AvailableProducts" || Model.CurrentAction == "Inventory")
                     {
                         @await Html.PartialAsync("_SupplierInventoryTable", Model)
                     }
                     else if (Model.CurrentAction == "SupplyRequests")
                     {
-                        @await Html.PartialAsync("_SupplyRequestsTable", Model)
+                        @await Html.PartialAsync("_SupplyRequestForm", Model.SupplyRequestForm!)
+                        @await Html.PartialAsync("_FarmerSupplyRequestsTable", Model)
+                    }
+                    else if (Model.CurrentAction == "SupplierQuotations")
+                    {
+                        @await Html.PartialAsync("_FarmerQuotationsTable", Model.FarmerQuotations)
+                    }
+                    else if (Model.CurrentAction == "CompareApprovedQuotations")
+                    {
+                        @await Html.PartialAsync("_FarmerQuotationsTable", Model.ApprovedFarmerQuotations)
+                    }
+                    else if (Model.CurrentAction == "ConfirmOrder")
+                    {
+                        @if (Model.ApprovedFarmerQuotations.State is not (AgriConnect.Web.Services.ApiReadState.Success or AgriConnect.Web.Services.ApiReadState.Empty))
+                        {
+                            <div class="dashboard-state dashboard-state-unavailable" role="status"><div><strong>Approved quotations are unavailable</strong><p>@Model.ApprovedFarmerQuotations.Message</p></div></div>
+                        }
+                        else
+                        {
+                            @await Html.PartialAsync("_ConfirmOrderForm", Model.ConfirmOrderForm!)
+                        }
+                    }
+                    else if (Model.CurrentAction == "OrderConfirmations")
+                    {
+                        @await Html.PartialAsync("_FarmerOrdersAndDeliveries", Model)
                     }
                     else if (Model.CurrentAction == "FarmerRequests")
                     {
@@ -135,12 +168,12 @@
                     {
                         @await Html.PartialAsync("_OfficerVerificationsTable", Model)
                     }
-                    else if (Model.CurrentAction == "OrderConfirmations")
-                    {
-                        @await Html.PartialAsync("_OrderConfirmationsTable", Model)
-                    }
                     else if (Model.CurrentAction == "Quotations" || Model.CurrentAction == "OfficerQuotations")
                     {
+                        @if (Model.RoleName == "Supplier")
+                        {
+                            @await Html.PartialAsync("_SupplierQuotationForm", Model.SupplierQuotationForm!)
+                        }
                         @await Html.PartialAsync("_SupplierQuotationsTable", Model)
                     }
                     else if (Model.CurrentAction == "DeliveryStatuses")

@@ -1,0 +1,58 @@
+@{
+    Layout = "~/Views/Shared/_EmployeeLayout.cshtml";
+    ViewData["Title"] = "Employee welcome";
+    var isAuthenticatedEmployee = User.Identity?.IsAuthenticated == true &&
+                                  (User.IsInRole("Admin") || User.IsInRole("Officer"));
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<section class="employee-home-page">
+    <div class="container employee-management-container">
+        <header class="employee-dashboard-header">
+            <div>
+                <span class="employee-dashboard-context">AgriConnect employee portal</span>
+                <h1>@(isAuthenticatedEmployee ? (isAdmin ? "Admin home" : "Officer home") : "Welcome, AgriConnect Employees")</h1>
+                <p>@(isAuthenticatedEmployee ? "Your dedicated employee workspace." : "Choose the employee login for your AgriConnect role.")</p>
+            </div>
+            @if (isAuthenticatedEmployee)
+            {
+                <div class="employee-dashboard-user">
+                    <span aria-hidden="true">@(isAdmin ? "A" : "O")</span>
+                    <div><strong>@(isAdmin ? "Admin" : "Officer")</strong><small>@User.Identity?.Name</small></div>
+                </div>
+            }
+        </header>
+
+        @if (!isAuthenticatedEmployee)
+        {
+            <nav class="employee-home-nav" aria-label="Employee login options">
+                <a class="btn btn-primary" asp-controller="Account" asp-action="AdminLogin">Admin Login</a>
+                <a class="btn btn-outline-success" asp-controller="Account" asp-action="OfficerLogin">Officer Login</a>
+            </nav>
+        }
+        else
+        {
+            <nav class="employee-home-nav" aria-label="Employee home navigation">
+                @if (isAdmin)
+                {
+                    <a class="btn btn-primary" asp-controller="EmployeeDashboard" asp-action="Admin">Admin Dashboard</a>
+                    <a class="btn btn-outline-success" asp-controller="EmployeeAccounts" asp-action="Index">Employee Management</a>
+                }
+                else
+                {
+                    <a class="btn btn-primary" asp-controller="EmployeeDashboard" asp-action="Officer">Officer Dashboard</a>
+                }
+            </nav>
+        }
+
+        <div class="employee-workspace-section">
+            <div class="workspace-section-heading">
+                <div>
+                    <span class="eyebrow"><span class="eyebrow-dot"></span> Welcome</span>
+                    <h2>Employee workspace</h2>
+                    <p>@(isAdmin ? "Continue to your employee dashboard or manage Officer accounts." : "Continue to your employee dashboard for Officer workspace activity.")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

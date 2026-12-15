@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#174a35" />
+    <title>@ViewData["Title"] - AgriConnect Employee</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="employee-site">
+    <header class="employee-site-header">
+        <nav class="employee-site-nav" aria-label="Employee navigation">
+            <div class="container employee-site-nav-inner">
+                <a class="employee-site-brand" asp-controller="EmployeeHome" asp-action="Index">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" focusable="false"><path d="M25.8 5.7C16.2 5.5 8.7 8.4 7 15c-1 4 1.1 7.3 4.7 8.2 6.7 1.8 12.9-5.8 14.1-17.5ZM8.1 26.4c3.4-6.2 7.6-10.4 13-13.6" /></svg>
+                    </span>
+                    <span><strong>AgriConnect</strong><small>Employee Portal</small></span>
+                </a>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="employee-nav-actions">
+                        <button class="navbar-toggler employee-nav-toggle d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#employeeNavigation" aria-controls="employeeNavigation" aria-expanded="false" aria-label="Toggle employee navigation">
+                            <span class="navbar-toggler-icon"></span>
+                        </button>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="employee-header-logout">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                        </form>
+                    </div>
+                    <div class="collapse navbar-collapse employee-nav-collapse" id="employeeNavigation">
+                        <div class="employee-nav-links">
+                            <a asp-controller="EmployeeHome" asp-action="Index">Home</a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-controller="EmployeeDashboard" asp-action="Admin">Admin Dashboard</a>
+                            }
+                            @if (User.IsInRole("Officer"))
+                            {
+                                <a asp-controller="EmployeeDashboard" asp-action="Officer">Officer Dashboard</a>
+                            }
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-controller="EmployeeAccounts" asp-action="Index">Employee Management</a>
+                            }
+                        </div>
+                        <div class="employee-nav-user">
+                            <span><strong>@(User.IsInRole("Admin") ? "Admin" : "Officer")</strong><small>@User.Identity.Name</small></span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main class="employee-site-main" role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="employee-site-footer">
+        <div class="container employee-site-footer-inner">
+            <span>AgriConnect Employee Portal</span>
+            <span>&copy; @DateTime.UtcNow.Year AgriConnect</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

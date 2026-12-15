@@ -44,14 +44,16 @@
                     </ul>
 
                     <div class="site-nav-account">
-                        @if (User.Identity?.IsAuthenticated == true)
+                        @if (User.Identity?.IsAuthenticated == true &&
+                             (User.IsInRole("Farmer") || User.IsInRole("Supplier")))
                         {
                             <span class="account-greeting">Hello, @User.Identity.Name</span>
                             <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-outline-light btn-sm site-nav-logout">Sign out</button>
                             </form>
                         }
-                        else
+                        else if (User.Identity?.IsAuthenticated != true)
                         {
                             <a class="nav-login" asp-controller="Account" asp-action="Login">Sign in</a>
                             <a class="btn btn-light btn-sm site-nav-cta" asp-controller="Account" asp-action="Register">Get started</a>
